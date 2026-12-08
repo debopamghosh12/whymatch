@@ -74,7 +74,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  updated     {summary.updated}")
     print(f"  unchanged   {summary.unchanged}")
     print(f"  deactivated {summary.deactivated}")
-    print(f"  duplicates  {summary.duplicates}")
+    print(f"  duplicates  {summary.duplicates}  (newly marked reposts)")
+    print(f"  grouped     {summary.grouped}  (newly linked multi-location)")
     print(f"  ghost>0     {summary.ghost_flagged}")
     if summary.errors:
         print("\nerrors:")

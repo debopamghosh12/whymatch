@@ -22,6 +22,7 @@ class JobPosting:
     description: str  # plain text, one JD line per line
     url: str | None
     posted_at: datetime | None
+    country: str | None = None  # ISO 3166-1 alpha-2, see app/ingest/geo.py
 
     @property
     def content_hash(self) -> str:
@@ -202,6 +203,26 @@ def detect_remote(
     if hint is False:
         return False
     return _description_says_remote(description)
+
+
+# --- role type ---------------------------------------------------------------
+
+_ENG_TITLE_RE = re.compile(
+    r"\b(engineer(?:ing)?|developer|programmer|sde|swe|devops|sre|architect|"
+    r"data scientist|machine learning|ml|full[- ]?stack|back[- ]?end|front[- ]?end|"
+    r"test automation|qa automation|security researcher)\b",
+    re.I,
+)
+_NOT_ENG_TITLE_RE = re.compile(
+    r"\b(sales|solutions?|customer|support|field|pre-?sales|value|partner)\s+engineer"
+    r"|\b(recruit\w*|talent|account executive|marketing)\b",
+    re.I,
+)
+
+
+def is_engineering_role(title: str | None) -> bool:
+    """Software/data engineering roles; excludes sales/solutions/support 'engineers'."""
+    return bool(title) and bool(_ENG_TITLE_RE.search(title)) and not _NOT_ENG_TITLE_RE.search(title)
 
 
 # --- hashing / misc ----------------------------------------------------------

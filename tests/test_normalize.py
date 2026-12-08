@@ -6,8 +6,32 @@ from app.ingest.normalize import (
     content_hash,
     detect_remote,
     html_to_text,
+    is_engineering_role,
     parse_datetime,
 )
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("Senior Software Engineer, Backend", True),
+        ("SDE II", True),
+        ("Site Reliability Engineer (SRE)", True),
+        ("Engineering Manager, Payments", True),
+        ("Frontend Developer", True),
+        ("ML Engineer", True),
+        ("Data Scientist", True),
+        ("Solutions Engineer", False),
+        ("Sales Engineer, Enterprise", False),
+        ("Customer Support Engineer", False),
+        ("Technical Recruiter, Engineering", False),
+        ("Account Executive", False),
+        ("Product Designer", False),
+        ("", False),
+    ],
+)
+def test_is_engineering_role(title, expected):
+    assert is_engineering_role(title) is expected
 
 # --- html_to_text -------------------------------------------------------------
 

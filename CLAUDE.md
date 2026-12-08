@@ -69,5 +69,7 @@ python scripts/ingest.py [--source greenhouse] [--limit-boards N]  # live ingest
 
 Ingestion (`app/ingest/`): boards are listed in `config/companies.txt`
 (`greenhouse:<token>`, `lever:<company>`, `ashby:<org>`). Ghost weights and thresholds
-live only in `app/ingest/ghost.py`. Source tests use saved JSON in `tests/fixtures/`
+live only in `app/ingest/ghost.py`; repost/multi-location windows only in
+`app/ingest/listings.py`; country rules in `app/ingest/geo.py`.
+`python scripts/backfill.py` recomputes country/groups/reposts/ghost scores without fetching. Source tests use saved JSON in `tests/fixtures/`
 via `httpx.MockTransport`; pipeline tests use `tests/fakes/fake_source.py`.

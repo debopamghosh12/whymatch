@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.ingest.geo import resolve_country
 from app.ingest.normalize import (
     JobPosting,
     clean_str,
@@ -20,6 +21,7 @@ def parse_greenhouse_job(job: dict[str, Any], token: str) -> JobPosting:
     title = clean_str(job["title"]) or ""
     location = clean_str((job.get("location") or {}).get("name"))
     description = html_to_text(job.get("content"), escaped=True)
+    offices = [(o or {}).get("location") or (o or {}).get("name") for o in job.get("offices") or []]
     return JobPosting(
         source="greenhouse",
         source_job_id=str(job["id"]),
@@ -30,6 +32,7 @@ def parse_greenhouse_job(job: dict[str, Any], token: str) -> JobPosting:
         description=description,
         url=job.get("absolute_url"),
         posted_at=parse_datetime(job.get("first_published") or job.get("updated_at")),
+        country=resolve_country(location, fallback_texts=offices),
     )
 
 

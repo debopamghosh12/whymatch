@@ -30,6 +30,18 @@ greenhouse:samsara
 greenhouse:druva
 greenhouse:groww
 greenhouse:inmobi
+# added 2026-12-08: >= 5 engineering jobs in India at time of check
+greenhouse:zscaler
+greenhouse:purestorage
+greenhouse:sigmoid
+greenhouse:highradius
+greenhouse:netskope
+greenhouse:toast
+greenhouse:celonis
+greenhouse:sumologic
+greenhouse:commvault
+greenhouse:zoominfo
+greenhouse:starburst
 
 # --- Lever ---
 lever:palantir
@@ -40,6 +52,8 @@ lever:spotify
 lever:paytm
 lever:toptal
 lever:mindtickle
+lever:hevodata
+lever:acceldata
 
 # --- Ashby ---
 ashby:linear
@@ -54,3 +68,7 @@ ashby:atlan
 ashby:elevenlabs
 ashby:airbyte
 ashby:sarvam
+ashby:tekion
+ashby:clickhouse
+ashby:plane
+ashby:kong

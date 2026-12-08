@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from app.ingest.geo import resolve_country
 from app.ingest.normalize import (
     JobPosting,
     clean_str,
@@ -45,6 +46,7 @@ def parse_lever_job(job: dict[str, Any], company: str) -> JobPosting:
         description=description,
         url=job.get("hostedUrl"),
         posted_at=parse_datetime(job.get("createdAt")),
+        country=resolve_country(location, structured=job.get("country")),
     )
 
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.ingest.geo import resolve_country
 from app.ingest.normalize import (
     JobPosting,
     clean_str,
@@ -38,7 +39,13 @@ def parse_ashby_job(job: dict[str, Any], org: str) -> JobPosting | None:
         description=description,
         url=job.get("jobUrl"),
         posted_at=parse_datetime(job.get("publishedAt")),
+        country=resolve_country(location, structured=_address_country(job)),
     )
+
+
+def _address_country(job: dict[str, Any]) -> str | None:
+    address = (job.get("address") or {}).get("postalAddress") or {}
+    return address.get("addressCountry")
 
 
 class AshbySource:

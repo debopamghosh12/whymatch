@@ -34,6 +34,7 @@ def make_posting(source_job_id: str = "1", **overrides) -> JobPosting:
         description=LONG_DESCRIPTION,
         url=f"https://example.test/jobs/{source_job_id}",
         posted_at=DEFAULT_POSTED_AT,
+        country="IN",
     )
     return replace(base, **overrides)
 

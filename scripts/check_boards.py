@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from app.ingest.normalize import is_engineering_role  # noqa: E402
 from app.ingest.sources import (  # noqa: E402
     DEFAULT_BOARDS_FILE,
     BoardNotFound,
@@ -33,6 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--boards-file", type=Path, default=DEFAULT_BOARDS_FILE)
     parser.add_argument("--prune", action="store_true", help="remove 404 boards from the file")
     parser.add_argument("--delay", type=float, default=0.5)
+    parser.add_argument("--min-in-eng", type=int, metavar="N",
+                        help="also list boards with at least N engineering jobs in India")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 
@@ -41,6 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     not_found: set[str] = set()
     failed: set[str] = set()
     totals: Counter[str] = Counter()
+    in_eng: dict[str, int] = {}
 
     with make_client() as client:
         fetcher = HttpFetcher(client)
@@ -58,13 +62,19 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  ERROR {spec.name:<{width}}  {type(exc).__name__}: {exc}")
                 continue
             remote = sum(j.is_remote for j in jobs)
-            india = sum("india" in (j.location or "").lower() for j in jobs)
-            totals.update(jobs=len(jobs), remote=remote, india=india)
-            print(f"  ok    {spec.name:<{width}}  {len(jobs):>5} jobs  {remote:>4} remote  {india:>4} India")
+            india = [j for j in jobs if j.country == "IN"]
+            india_eng = sum(is_engineering_role(j.title) for j in india)
+            totals.update(jobs=len(jobs), remote=remote, india=len(india), india_eng=india_eng)
+            in_eng[spec.name] = india_eng
+            print(f"  ok    {spec.name:<{width}}  {len(jobs):>5} jobs  {remote:>4} remote  "
+                  f"{len(india):>4} IN  {india_eng:>4} IN-eng")
 
     ok = len(specs) - len(not_found) - len(failed)
-    print(f"\n{ok} ok, {len(not_found)} not found, {len(failed)} errors; "
-          f"{totals['jobs']} jobs ({totals['remote']} remote, {totals['india']} India)")
+    print(f"\n{ok} ok, {len(not_found)} not found, {len(failed)} errors; {totals['jobs']} jobs "
+          f"({totals['remote']} remote, {totals['india']} IN, {totals['india_eng']} IN engineering)")
+    if args.min_in_eng is not None:
+        keep = sorted(n for n, c in in_eng.items() if c >= args.min_in_eng)
+        print(f"boards with >= {args.min_in_eng} IN engineering jobs ({len(keep)}): {', '.join(keep)}")
     if not_found:
         print("404:", ", ".join(sorted(not_found)))
         if args.prune:

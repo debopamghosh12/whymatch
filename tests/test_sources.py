@@ -21,7 +21,7 @@ from app.ingest.sources import (
 )
 from app.ingest.sources.ashby import AshbySource, parse_ashby_job
 from app.ingest.sources.greenhouse import GreenhouseSource
-from app.ingest.sources.lever import LeverSource
+from app.ingest.sources.lever import LeverSource, parse_lever_job
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -78,6 +78,9 @@ def test_greenhouse_fetch_and_parse():
         "Hybrid, 3 days in office."
     )
 
+    assert first.country == "IN"
+    assert [j.country for j in jobs] == ["IN", "IN", "US"]
+
     sre = jobs[1]
     assert sre.is_remote is True
     assert sre.description == "Keep our Kubernetes fleet healthy.\n\n1. Terraform\n2. Prometheus"
@@ -127,6 +130,14 @@ def test_lever_fetch_and_parse():
 
     assert data.is_remote is True  # workplaceType=remote
     assert data.location == "India"
+    assert platform.country == data.country == "IN"
+
+
+def test_lever_country_field_used_when_location_is_vague():
+    job = {"id": "1", "text": "Engineer", "categories": {"location": "Remote"}, "country": "IN",
+           "description": "<p>x</p>", "workplaceType": "remote"}
+    posting = parse_lever_job(job, "acme")
+    assert posting.country == "IN" and posting.is_remote is True
 
 
 # --- Ashby ----------------------------------------------------------------------
@@ -156,6 +167,19 @@ def test_ashby_fetch_and_parse():
         "- Pair with design"
     )
     assert ml.is_remote is False  # isRemote=false beats loose JD text
+    assert swe.country == "IN"  # "Remote (India)" -> IN + remote
+    assert ml.country == "US"
+
+
+@pytest.mark.parametrize(
+    ("location", "address_country", "expected"),
+    [("Remote", "India", "IN"), ("Remote (India)", "United States", "IN"),
+     ("Remote", "United States", "US"), ("Remote", None, None)],
+)
+def test_ashby_country_from_address(location, address_country, expected):
+    job = {"id": "1", "title": "Engineer", "location": location, "descriptionHtml": "<p>x</p>",
+           "address": {"postalAddress": {"addressCountry": address_country}}}
+    assert parse_ashby_job(job, "acme").country == expected
 
 
 @pytest.mark.parametrize(
