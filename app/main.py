@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 
 from app import db
+from app.api.match import router as match_router
 from app.api.search import router as search_router
 from app.config import get_settings
 from app.migrate import migrate as run_migrations
@@ -31,6 +32,7 @@ def get_db_ping() -> Callable[[], None]:
 def create_app() -> FastAPI:
     app = FastAPI(title="WhyMatch", lifespan=lifespan)
     app.include_router(search_router)
+    app.include_router(match_router)
 
     @app.get("/health")
     def health(ping: Callable[[], None] = Depends(get_db_ping)) -> JSONResponse:

@@ -82,5 +82,19 @@ changes (stored in `jobs.embedding_model`, so everything re-embeds).
 python scripts/embed.py              # embed pending jobs (also runs after ingest.py unless --skip-embed)
 python scripts/search.py "query"     # sanity-check semantic search
 pytest --runslow -m slow             # real-model test (downloads bge-small once)
+```
+
+Retrieval (`app/retrieval/`): `hybrid_search` (one SQL query: filters, full-text + vector, RRF,
+group collapse, company cap); `query.py` strips words the filters already cover.
+`python scripts/query_bench.py` writes `evals/bench/<date>.md`.
+
+Matching (`app/matching/`): `Profile` (`app/profile.py`) -> hybrid top 30 -> keyword
+dealbreakers -> LLM re-rank top 20 in batches of 5 (`prompts/rerank_v1.txt`) -> grounding
+(`grounding.py`: quotes must be in the description, fuzzy >= 0.9) with one re-ask -> top 3.
+Results cached in `llm_rerank_cache` by (profile_hash, job_id, prompt_version); new prompt
+wording = new prompt file + version. LLM via `app/llm/` (`LLM_PROVIDER`, REST adapters, no SDK).
+
+```bash
+python scripts/match_demo.py [--only N] [--no-cache] [-v]   # needs LLM_PROVIDER=gemini|groq + key
 ``` Source tests use saved JSON in `tests/fixtures/`
 via `httpx.MockTransport`; pipeline tests use `tests/fakes/fake_source.py`.

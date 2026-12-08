@@ -1,0 +1,110 @@
+import pytest
+
+from app.matching.grounding import (
+    FUZZY_MIN,
+    GroundingStats,
+    JobText,
+    ground_reasons,
+    normalize_text,
+)
+from app.matching.schemas import Reason
+
+JD = "\n".join([
+    "About the role",
+    "",
+    "We're building the payments platform used by 50M+ merchants.",
+    "- Build REST APIs in Python (FastAPI) and Java/Spring Boot",
+    "• Own services end-to-end — from design to on-call",
+    "1. Strong CS fundamentals: data structures, algorithms",
+    "Experience with React is a plus.",
+    "Location: Bengaluru, India",
+])
+
+
+@pytest.fixture(scope="module")
+def jd():
+    return JobText(JD)
+
+
+@pytest.mark.parametrize(
+    ("quote", "method", "source"),
+    [
+        # exact (after normalisation)
+        ("Build REST APIs in Python (FastAPI) and Java/Spring Boot", "exact",
+         "Build REST APIs in Python (FastAPI) and Java/Spring Boot"),
+        ("build rest apis in python fastapi", "exact", "Build REST APIs in Python (FastAPI)"),  # case, punctuation
+        ("Build   REST APIs\tin Python", "exact", "Build REST APIs in Python"),  # whitespace
+        ("- Build REST APIs in Python", "exact", "Build REST APIs in Python"),  # bullet copied along
+        ("We’re building the payments platform", "exact", "We're building the payments platform"),  # curly
+        ("Own services end-to-end - from design to on-call", "exact",
+         "Own services end-to-end — from design to on-call"),  # dash style, glyph bullet
+        ("Strong CS fundamentals: data structures, algorithms", "exact",
+         "Strong CS fundamentals: data structures, algorithms"),  # numbered list marker stripped
+        # fuzzy: minor differences
+        ("Build REST APIs in Pyhton (FastAPI) and Java/Spring Boot", "fuzzy",
+         "Build REST APIs in Python (FastAPI) and Java/Spring Boot"),  # typo
+        ("Build REST APIs in Python FastAPI and Java Spring", "fuzzy",
+         "Build REST APIs in Python (FastAPI) and Java/Spring"),  # "Java/Spring" is one token
+        ("We are building the payments platform used by 50M+ merchants", "fuzzy",
+         "We're building the payments platform used by 50M+ merchants."),  # "We're" -> "We are"
+    ],
+)
+def test_quotes_that_pass(jd, quote, method, source):
+    check = jd.check(quote)
+    assert check.ok, check
+    assert check.method == method
+    assert check.source == source
+    assert check.similarity >= FUZZY_MIN
+
+
+@pytest.mark.parametrize(
+    ("quote", "method"),
+    [
+        ("You will write Go microservices on Kubernetes", "not_found"),  # invented
+        ("Build REST APIs and own services end-to-end", "not_found"),  # paraphrase/merge
+        ("Java/Spring Boot • Own services end-to-end", "not_found"),  # joins two lines
+        ("Experience with React is required.", "not_found"),  # meaning changed
+        ("Python", "too_short"),
+        ("React is", "too_short"),
+        ("", "too_short"),
+    ],
+)
+def test_quotes_that_fail(jd, quote, method):
+    check = jd.check(quote)
+    assert not check.ok
+    assert check.method == method
+    assert check.source is None
+
+
+def test_ground_reasons_keeps_verbatim_drops_and_counts():
+    reasons = [
+        Reason(claim="Uses FastAPI", quote="build rest apis in python fastapi"),
+        Reason(claim="Invented", quote="You will write Go microservices on Kubernetes"),
+        Reason(claim="Same line again", quote="Build REST APIs in Python (FastAPI)"),
+        Reason(claim="React", quote="Experience with React is a plus."),
+        Reason(claim="Too short", quote="React"),
+        Reason(claim="Fundamentals", quote="Strong CS fundamentals: data structures, algorithms"),
+        Reason(claim="Fourth good one", quote="Location: Bengaluru, India"),
+    ]
+    kept, stats = ground_reasons(JD, reasons)
+
+    assert [r.claim for r in kept] == ["Uses FastAPI", "React", "Fundamentals"]  # max 3
+    assert kept[0].quote == "Build REST APIs in Python (FastAPI)"  # replaced by the source text
+    assert all(r.match == "exact" for r in kept)
+    assert (stats.proposed, stats.kept, stats.dropped_not_found, stats.dropped_too_short,
+            stats.dropped_duplicate, stats.dropped_over_limit) == (7, 3, 1, 1, 1, 1)
+    assert stats.as_dict()["kept_rate"] == pytest.approx(3 / 7, abs=1e-3)
+    assert any("Go microservices" in e for e in stats.examples_dropped)
+
+
+def test_stats_accumulate():
+    total = GroundingStats()
+    _, a = ground_reasons(JD, [Reason(claim="c", quote="Experience with React is a plus.")])
+    _, b = ground_reasons(JD, [Reason(claim="c", quote="nothing like this at all here")])
+    total.add(a)
+    total.add(b)
+    assert (total.proposed, total.kept, total.dropped) == (2, 1, 1)
+
+
+def test_normalize_text():
+    assert normalize_text("  We’re   HIRING — C++ / C# devs! ") == "were hiring c++ c# devs"

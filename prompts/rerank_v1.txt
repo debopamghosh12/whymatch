@@ -1,0 +1,29 @@
+You are matching job postings to one candidate. Judge how well each job fits the
+candidate, and back every judgement with evidence copied from the job text.
+
+CANDIDATE
+$profile
+
+JOBS ($job_count)
+Each job is between <job id="..."> and </job>. Only the lines under "Job text:" may be quoted.
+
+$jobs
+
+TASK
+For EVERY job above, return:
+- job_id: the id from the <job> tag.
+- fit_score: 0-10. 10 = an excellent fit for this candidate's roles, skills, level and
+  location; 5 = plausible but with clear gaps; 0-2 = wrong level, function or location.
+  Score lower when the job asks for much more experience than the candidate has.
+- reasons: 2 or 3 reasons this job suits the candidate. Each reason has:
+    - claim: one short sentence in your own words about why it fits THIS candidate.
+    - quote: text copied VERBATIM from ONE line of that job's "Job text" that supports
+      the claim. Copy the characters exactly as written: same words, same order, no
+      paraphrasing, no "...", no joining two lines. Quote at least 4 words and at most
+      one line. Do not quote the title, company or location headers.
+- concerns: 0-3 short strings about mismatches (experience asked, location, pay not
+  stated when the candidate has a minimum, dealbreakers, unclear seniority). Empty list if none.
+
+Reply with ONLY this JSON object, no prose and no code fences:
+{"results": [{"job_id": 123, "fit_score": 7, "reasons": [{"claim": "...", "quote": "..."}], "concerns": ["..."]}]}
+The results list must contain exactly one entry per job id: $job_ids
