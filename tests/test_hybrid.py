@@ -75,7 +75,8 @@ _counter = iter(range(10**6))
 
 def add_job(conn, title, description="", *, company="Acme", country="IN", location="Bengaluru",
             is_remote=False, seniority="unknown", min_years=None, ghost=0.0, active=True,
-            posted_days_ago=1, embedding=None, group_id=None, duplicate_of=None):
+            posted_days_ago=1, embedding=None, group_id=None, duplicate_of=None,
+            job_function="engineering", remote_regions=None):
     n = next(_counter)
     posted = datetime.now(UTC) - timedelta(days=posted_days_ago)
     return conn.execute(
@@ -83,16 +84,16 @@ def add_job(conn, title, description="", *, company="Acme", country="IN", locati
         INSERT INTO jobs (source, board, source_job_id, company, title, location, country, is_remote,
                           description, content_hash, posted_at, first_seen_at, last_seen_at, is_active,
                           seniority, min_years_exp, ghost_score, embedding, embedding_model,
-                          group_id, duplicate_of)
+                          group_id, duplicate_of, job_function, remote_regions)
         VALUES ('fake', 'fake:a', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                %s, %s, %s, %s)
+                %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (f"j{n}", company, title, location, country, is_remote, description,
          content_hash(company, title, description + str(n)), posted, posted, posted, active,
          seniority, min_years, ghost, embedding,
          embedding_tag(StubEmbedder.model_name) if embedding is not None else None,
-         group_id, duplicate_of),
+         group_id, duplicate_of, job_function, remote_regions),
     ).fetchone()[0]
 
 
@@ -240,3 +241,79 @@ def test_multi_location_group_shown_once(conn):
 def test_no_matches_returns_empty(conn):
     _golang(conn, country="US")
     assert hybrid_search(conn, StubEmbedder(), "golang", SearchFilters(countries=["IN"])) == []
+
+
+@pytest.mark.db
+def test_function_filter(conn):
+    eng = _golang(conn, job_function="engineering")
+    data = _golang(conn, job_function="data_ml")
+    _golang(conn, job_function="sales")
+    assert _search(conn, SearchFilters(functions=["engineering", "data_ml"])) == {eng, data}
+    with pytest.raises(ValueError, match="function"):
+        SearchFilters(functions=["hr"])
+
+
+@pytest.mark.db
+def test_stretch_roles_for_entry_level(conn):
+    entry = _golang(conn, seniority="entry")
+    stretch = _golang(conn, seniority="mid", min_years=1)
+    _golang(conn, seniority="mid", min_years=3)
+    _golang(conn, seniority="mid")  # no stated years: not a known stretch
+    intern = _golang(conn, seniority="intern")
+
+    assert _search(conn, SearchFilters(seniority=["entry"])) == {entry}
+    assert _search(conn, SearchFilters(seniority=["entry"], include_stretch_roles=True)) == {entry, stretch}
+    # only stretches from entry: an intern-only search is unchanged
+    assert _search(conn, SearchFilters(seniority=["intern"], include_stretch_roles=True)) == {intern}
+
+
+@pytest.mark.db
+def test_remote_regions_respected(conn):
+    blr = _golang(conn, country="IN")
+    anywhere = _golang(conn, country=None, location="Remote", is_remote=True)
+    glob = _golang(conn, country=None, location="Remote, Global", is_remote=True, remote_regions=["global"])
+    apac = _golang(conn, country=None, location="Remote, APAC", is_remote=True, remote_regions=["apac"])
+    _golang(conn, country=None, location="Remote, EMEA", is_remote=True, remote_regions=["emea"])
+    _golang(conn, country=None, location="Americas; EMEA", is_remote=True, remote_regions=["emea", "americas"])
+
+    assert _search(conn, SearchFilters(countries=["IN"], remote_ok=True)) == {blr, anywhere, glob, apac}
+
+
+@pytest.mark.db
+def test_filter_words_do_not_qualify_jobs(conn):
+    """'intern india' used to match recruiting internships through the filter words alone."""
+    python_job = add_job(conn, "Backend Engineer", "python services", embedding=None, seniority="entry")
+    add_job(conn, "Talent Acquisition Intern", "intern in india", embedding=None, seniority="intern",
+            company="Paytm")
+    filters = SearchFilters(countries=["IN"], seniority=["intern", "entry"])
+    hits = hybrid_search(conn, StubEmbedder(), "python backend intern india", filters, mode="text")
+    assert ids(hits) == [python_job]
+
+
+@pytest.mark.db
+def test_generic_words_rank_but_do_not_qualify(conn):
+    ml = add_job(conn, "Machine Learning Engineer", "machine learning models", embedding=None)
+    add_job(conn, "Site Reliability Engineer", "engineer engineer engineer", embedding=None, company="Okta")
+    add_job(conn, "Learning & Development Partner", "learning programs", embedding=None, company="Sigmoid",
+            job_function="ops")
+    hits = hybrid_search(conn, StubEmbedder(), "machine learning engineer", mode="text")
+    assert ids(hits) == [ml]
+
+
+@pytest.mark.db
+def test_vector_arm_embeds_cleaned_query(conn):
+    _golang(conn)
+    stub = StubEmbedder()
+    hybrid_search(conn, stub, "golang remote bengaluru",
+                  SearchFilters(countries=["IN"], remote_ok=True), mode="vector")
+    assert stub.queries == ["golang"]
+
+
+@pytest.mark.db
+def test_specific_terms_decide_text_order(conn):
+    """A job repeating 'engineer' must not outrank one matching 'machine learning' better."""
+    strong = add_job(conn, "Machine Learning Engineer", "machine learning, machine learning", embedding=None)
+    weak = add_job(conn, "Staff Engineer", "engineer engineer engineer engineer; some machine learning",
+                   embedding=None, company="Okta")
+    hits = hybrid_search(conn, StubEmbedder(), "machine learning engineer", mode="text", per_company=None)
+    assert ids(hits) == [strong, weak]

@@ -42,7 +42,15 @@ class HttpFetcher:
     backoff_s: float = 1.0
     sleep: Callable[[float], None] = field(default=time.sleep)
 
-    def get_json(self, url: str, params: dict[str, str] | None = None) -> Any:
+    def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:
+        return self._request_json("GET", url, params=params)
+
+    def post_json(self, url: str, body: Any, params: dict[str, Any] | None = None) -> Any:
+        return self._request_json("POST", url, params=params, body=body)
+
+    def _request_json(
+        self, method: str, url: str, *, params: dict[str, Any] | None = None, body: Any = None
+    ) -> Any:
         last_error: FetchError | None = None
         wait = 0.0
         for attempt in range(self.retries + 1):
@@ -52,7 +60,7 @@ class HttpFetcher:
                 self.sleep(wait)
                 wait = 0.0
             try:
-                resp = self.client.get(url, params=params)
+                resp = self.client.request(method, url, params=params, json=body)
             except httpx.TransportError as exc:  # connect/read timeouts, DNS, resets
                 last_error = FetchError(f"{type(exc).__name__}: {exc}")
                 continue

@@ -7,6 +7,7 @@ from app.ingest.geo import resolve_country
 from app.ingest.normalize import (
     JobPosting,
     clean_str,
+    join_departments,
     company_from_slug,
     detect_remote,
     html_to_text,
@@ -47,6 +48,7 @@ def parse_lever_job(job: dict[str, Any], company: str) -> JobPosting:
         url=job.get("hostedUrl"),
         posted_at=parse_datetime(job.get("createdAt")),
         country=resolve_country(location, structured=job.get("country")),
+        department=join_departments(cats.get("department"), cats.get("team")),
     )
 
 

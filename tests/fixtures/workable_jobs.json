@@ -1,0 +1,117 @@
+{
+  "pages": [
+    {
+      "total": 3,
+      "nextPage": "WzE3OTM5MjMyMDAwMDAsNjI1MTA5OF0=",
+      "results": [
+        {
+          "id": 6324488,
+          "shortcode": "52006B3D0B",
+          "title": "Software Engineer I - Backend",
+          "remote": false,
+          "location": {
+            "city": "Bengaluru",
+            "country": "India",
+            "countryCode": "IN",
+            "region": "Karnataka"
+          },
+          "locations": [
+            {
+              "city": "Bengaluru",
+              "country": "India",
+              "countryCode": "IN",
+              "hidden": false,
+              "region": "Karnataka"
+            }
+          ],
+          "state": "published",
+          "isInternal": false,
+          "published": "2026-12-01T00:00:00.000Z",
+          "type": "full",
+          "department": [
+            "Engineering"
+          ],
+          "workplace": "on_site"
+        },
+        {
+          "id": 6324499,
+          "shortcode": "A1B2C3D4E5",
+          "title": "Talent Acquisition Intern",
+          "remote": false,
+          "location": {
+            "city": "Noida",
+            "country": "India",
+            "countryCode": "IN",
+            "region": "Uttar Pradesh"
+          },
+          "locations": [
+            {
+              "city": "Noida",
+              "country": "India",
+              "countryCode": "IN",
+              "hidden": false,
+              "region": "Uttar Pradesh"
+            }
+          ],
+          "state": "published",
+          "isInternal": false,
+          "published": "2026-12-03T00:00:00.000Z",
+          "type": "full",
+          "department": [
+            "People"
+          ],
+          "workplace": "on_site"
+        }
+      ]
+    },
+    {
+      "total": 3,
+      "nextPage": null,
+      "results": [
+        {
+          "id": 6324500,
+          "shortcode": "GONE000001",
+          "title": "Data Analyst",
+          "remote": true,
+          "location": {
+            "country": "India",
+            "countryCode": "IN"
+          },
+          "locations": [
+            {
+              "country": "India",
+              "countryCode": "IN",
+              "hidden": false
+            }
+          ],
+          "state": "published",
+          "published": "2026-12-04T00:00:00.000Z",
+          "department": [
+            "Data"
+          ],
+          "workplace": "remote"
+        }
+      ]
+    }
+  ],
+  "details": {
+    "52006B3D0B": {
+      "shortcode": "52006B3D0B",
+      "title": "Software Engineer I - Backend",
+      "description": "<p><strong>About the role</strong></p><p>Build payment APIs in Python and Go.</p>",
+      "requirements": "<ul><li>0-1 years of experience with Python</li><li>Good CS fundamentals</li></ul>",
+      "benefits": "<ul><li>Health insurance</li></ul>",
+      "salary_from": 1200000,
+      "salary_to": 1800000,
+      "salary_currency_iso_code": "INR",
+      "salary_frequency": "year"
+    },
+    "A1B2C3D4E5": {
+      "shortcode": "A1B2C3D4E5",
+      "title": "Talent Acquisition Intern",
+      "description": "<p>Help our recruiting team source engineers.</p>",
+      "requirements": "",
+      "benefits": ""
+    }
+  }
+}

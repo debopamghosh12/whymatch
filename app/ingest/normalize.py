@@ -13,7 +13,7 @@ from html.parser import HTMLParser
 
 @dataclass(frozen=True)
 class JobPosting:
-    source: str  # ATS: "greenhouse" | "lever" | "ashby"
+    source: str  # ATS: "greenhouse" | "lever" | "ashby" | "workable" | "smartrecruiters"
     source_job_id: str
     company: str
     title: str
@@ -23,6 +23,7 @@ class JobPosting:
     url: str | None
     posted_at: datetime | None
     country: str | None = None  # ISO 3166-1 alpha-2, see app/ingest/geo.py
+    department: str | None = None  # ATS department/team, "Engineering / Platform"
 
     @property
     def content_hash(self) -> str:
@@ -250,6 +251,12 @@ def parse_datetime(value: str | int | float | None) -> datetime | None:
 
 def company_from_slug(slug: str) -> str:
     return slug.replace("-", " ").replace("_", " ").title()
+
+
+def join_departments(*parts: object) -> str | None:
+    """Unique non-empty department/team names joined with " / "."""
+    names = [clean_str(str(p)) for p in parts if p]
+    return " / ".join(dict.fromkeys(n for n in names if n)) or None
 
 
 def clean_str(value: object) -> str | None:

@@ -11,6 +11,8 @@ from app.ingest.sources.base import JobSource
 from app.ingest.sources.greenhouse import GreenhouseSource
 from app.ingest.sources.http import BoardNotFound, FetchError, HttpFetcher, make_client
 from app.ingest.sources.lever import LeverSource
+from app.ingest.sources.smartrecruiters import SmartRecruitersSource
+from app.ingest.sources.workable import WorkableSource
 
 __all__ = [
     "SOURCE_TYPES", "BoardSpec", "BoardNotFound", "FetchError", "HttpFetcher", "JobSource",
@@ -18,7 +20,13 @@ __all__ = [
     "remove_boards",
 ]
 
-SOURCE_TYPES = {"greenhouse": GreenhouseSource, "lever": LeverSource, "ashby": AshbySource}
+SOURCE_TYPES = {
+    "greenhouse": GreenhouseSource,
+    "lever": LeverSource,
+    "ashby": AshbySource,
+    "workable": WorkableSource,
+    "smartrecruiters": SmartRecruitersSource,
+}
 DEFAULT_BOARDS_FILE = Path(__file__).resolve().parents[3] / "config" / "companies.txt"
 _TOKEN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -41,7 +49,7 @@ def parse_board_line(line: str) -> BoardSpec | None:
     kind, sep, token = text.partition(":")
     kind, token = kind.strip().lower(), token.strip()
     if not sep or kind not in SOURCE_TYPES or not _TOKEN_RE.match(token):
-        raise ValueError(f"bad board line {line.strip()!r}; expected greenhouse:X, lever:X or ashby:X")
+        raise ValueError(f"bad board line {line.strip()!r}; expected <{'|'.join(SOURCE_TYPES)}>:<token>")
     return BoardSpec(kind, token)
 
 

@@ -270,3 +270,29 @@ def test_polite_delay_between_boards(conn):
     boards = [FakeJobSource(n, [make_posting(n)]) for n in ("a", "b", "c")]
     run_ingest(conn, boards, delay_s=0.5, sleep=sleeps.append)
     assert sleeps == [0.5, 0.5]
+
+
+@pytest.mark.db
+def test_department_stored_and_jobs_classified(conn):
+    src = FakeJobSource("a", [
+        make_posting("1", title="Recruiter - Engineering", department="People"),
+        make_posting("2", title="Associate", department="Engineering",
+                     description="You have 0-1 years of experience. " + "x" * 300),
+        make_posting("3", title="Golang Engineer", location="Remote, APAC", country=None, is_remote=True),
+    ])
+    s = _run(conn, src)
+    assert s.inserted == 3
+    rows = {r[0]: r[1:] for r in conn.execute(
+        "SELECT source_job_id, department, job_function, seniority, min_years_exp, remote_regions FROM jobs")}
+    assert rows["1"] == ("People", "recruiting", "unknown", None, None)
+    assert rows["2"] == ("Engineering", "engineering", "entry", 0, None)
+    assert rows["3"] == (None, "engineering", "unknown", None, ["apac"])
+
+    # department is a tracked column: a change counts as an update and reclassifies
+    src.postings[0] = make_posting("1", title="Associate", department="Sales")
+    assert _run(conn, src).updated == 1
+    assert conn.execute("SELECT job_function FROM jobs WHERE source_job_id = '1'").fetchone()[0] == "sales"
+
+    # rule changes are picked up for every row by refresh_derived (scripts/backfill.py)
+    conn.execute("UPDATE jobs SET job_function = 'other', remote_regions = NULL")
+    assert refresh_derived(conn).classified == 3

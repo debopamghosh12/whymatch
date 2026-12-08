@@ -27,15 +27,18 @@ from app.retrieval.hybrid import (  # noqa: E402
     SearchFilters,
     SearchHit,
     hybrid_search,
+    prepare_query,
 )
 
+TECH = ["engineering", "data_ml"]
 BENCH: list[tuple[str, SearchFilters]] = [
     ("python backend intern india",
-     SearchFilters(countries=["IN"], seniority=["intern", "entry"])),
+     SearchFilters(countries=["IN"], seniority=["intern", "entry"], include_stretch_roles=True,
+                   functions=TECH)),
     ("react frontend remote",
-     SearchFilters(countries=["IN"], remote_ok=True, remote_only=True)),
+     SearchFilters(countries=["IN"], remote_ok=True, remote_only=True, functions=TECH)),
     ("machine learning engineer bengaluru",
-     SearchFilters(countries=["IN"])),
+     SearchFilters(countries=["IN"], functions=TECH)),
 ]
 MODES = ("vector", "text", "hybrid")
 
@@ -80,6 +83,10 @@ def run(k: int) -> str:
                 f"## \"{query}\"",
                 "",
                 f"filters: {_describe(filters)}",
+                "",
+                f"searched as: semantic `{prepare_query(query, filters).semantic}`, "
+                f"text `{prepare_query(query, filters).text_all}` "
+                f"(must match `{prepare_query(query, filters).text_required}`)",
                 "",
                 "| # | vector only | text only | hybrid (RRF) |",
                 "|---|---|---|---|",

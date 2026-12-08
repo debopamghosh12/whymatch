@@ -72,3 +72,8 @@ ashby:tekion
 ashby:clickhouse
 ashby:plane
 ashby:kong
+
+# Added 2026-12-08: >= 2 intern/entry engineering or data/ML jobs in India at check time
+greenhouse:cloudsek
+greenhouse:enterpret
+ashby:aiprise

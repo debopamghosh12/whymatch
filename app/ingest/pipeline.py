@@ -16,9 +16,10 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from app.ingest.geo import infer_country
+from app.ingest.geo import infer_country, infer_regions
 from app.ingest.ghost import score_ghost
 from app.ingest.listings import Link, ListingRow, link_listings
+from app.ingest.job_function import job_function
 from app.ingest.seniority import classify
 from app.ingest.normalize import JobPosting
 from app.ingest.sources.base import JobSource
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 # Columns compared to decide whether an existing row actually changed.
 _TRACKED = (
     "company", "title", "location", "country", "is_remote", "description", "url", "posted_at",
-    "content_hash",
+    "department", "content_hash",
 )
 
 _SELECT_EXISTING = f"""
@@ -239,7 +240,7 @@ class DerivedStats:
     new_grouped: int = 0
     ghost_flagged: int = 0
     ghost_rescored: int = 0
-    seniority_updated: int = 0
+    classified: int = 0  # rows whose seniority/years/function/regions changed
 
 
 def refresh_derived(conn: psycopg.Connection, *, now: datetime | None = None) -> DerivedStats:
@@ -248,7 +249,7 @@ def refresh_derived(conn: psycopg.Connection, *, now: datetime | None = None) ->
     Runs at the end of every ingest; also used by scripts/backfill.py.
     """
     stats = DerivedStats()
-    stats.seniority_updated = _classify_seniority(conn)
+    stats.classified = _classify_jobs(conn)
     stats.new_reposts, stats.new_grouped = _link_listings(conn)
     stats.ghost_flagged, stats.ghost_rescored = _score_ghosts(conn, now or datetime.now(UTC))
     return stats
@@ -264,17 +265,28 @@ def backfill_countries(conn: psycopg.Connection) -> int:
     return len(updates)
 
 
-def _classify_seniority(conn: psycopg.Connection) -> int:
-    """(Re)derive seniority/min_years_exp for every row; cheap, and picks up rule changes."""
-    rows = conn.execute("SELECT id, title, description, seniority, min_years_exp FROM jobs").fetchall()
+def _classify_jobs(conn: psycopg.Connection) -> int:
+    """(Re)derive seniority, min_years_exp, job_function and remote_regions for every row.
+
+    Cheap (regex only), so it runs over the whole table and picks up rule changes.
+    """
+    rows = conn.execute(
+        """SELECT id, title, description, department, location,
+                  seniority, min_years_exp, job_function, remote_regions FROM jobs"""
+    ).fetchall()
     updates = []
-    for job_id, title, description, old_level, old_years in rows:
+    for job_id, title, description, department, location, *old in rows:
         level, years = classify(title, description)
-        if (level, years) != (old_level, old_years):
-            updates.append((level, years, job_id))
+        new = (level, years, job_function(title, department), infer_regions(location) or None)
+        if new != (old[0], old[1], old[2], old[3]):
+            updates.append((*new, job_id))
     if updates:
         with conn.transaction(), conn.cursor() as cur:
-            cur.executemany("UPDATE jobs SET seniority = %s, min_years_exp = %s WHERE id = %s", updates)
+            cur.executemany(
+                """UPDATE jobs SET seniority = %s, min_years_exp = %s, job_function = %s,
+                                  remote_regions = %s WHERE id = %s""",
+                updates,
+            )
     return len(updates)
 
 

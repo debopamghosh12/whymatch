@@ -6,6 +6,7 @@ from app.ingest.geo import resolve_country
 from app.ingest.normalize import (
     JobPosting,
     clean_str,
+    join_departments,
     company_from_slug,
     detect_remote,
     html_to_text,
@@ -33,6 +34,7 @@ def parse_greenhouse_job(job: dict[str, Any], token: str) -> JobPosting:
         url=job.get("absolute_url"),
         posted_at=parse_datetime(job.get("first_published") or job.get("updated_at")),
         country=resolve_country(location, fallback_texts=offices),
+        department=join_departments(*((d or {}).get("name") for d in job.get("departments") or [])),
     )
 
 

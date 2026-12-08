@@ -34,6 +34,7 @@ def _no_db():
         {"query": "x", "limit": 51},
         {"query": "x", "mode": "bm25"},
         {"query": "x", "max_years_exp": -1},
+        {"query": "x", "functions": ["hr"]},
     ],
 )
 def test_invalid_requests_rejected(body):
@@ -51,15 +52,18 @@ def test_request_maps_to_hybrid_search(monkeypatch):
     resp = _client(_no_db).post("/search", json={
         "query": "python backend", "countries": ["in"], "remote_ok": True,
         "seniority": ["intern", "entry"], "max_years_exp": 2, "exclude_companies": ["Acme"],
+        "functions": ["engineering"], "include_stretch_roles": True,
         "limit": 5, "per_company": 3, "mode": "text",
     })
 
     assert resp.status_code == 200
-    assert resp.json() == {"query": "python backend", "mode": "text", "count": 0, "results": []}
+    assert resp.json() == {"query": "python backend", "searched_as": "python backend", "mode": "text",
+                           "count": 0, "results": []}
     query, filters, kw = calls[0]
     assert query == "python backend"
     assert filters == SearchFilters(countries=["IN"], remote_ok=True, seniority=["intern", "entry"],
-                                    max_years_exp=2, exclude_companies=["Acme"])
+                                    max_years_exp=2, exclude_companies=["Acme"], functions=["engineering"],
+                                    include_stretch_roles=True)
     assert kw["limit"] == 5 and kw["per_company"] == 3 and kw["mode"] == "text"
 
 
@@ -80,13 +84,16 @@ def test_search_end_to_end(fresh_db):
         with get_connection(fresh_db) as c:
             yield c
 
-    resp = _client(db).post("/search", json={"query": "python backend", "countries": ["IN"], "limit": 5})
+    resp = _client(db).post("/search", json={"query": "python backend india", "countries": ["IN"], "limit": 5})
     assert resp.status_code == 200
     body = resp.json()
+    assert body["searched_as"] == "python backend"
     assert body["count"] == len(body["results"]) >= 1
     top = body["results"][0]
     assert top["title"] == "Python Backend Engineer" and top["country"] == "IN"
     assert top["text_rank"] == 1 and top["vector_rank"] == 1
     assert all(r["country"] == "IN" for r in body["results"])
     assert set(top) >= {"id", "company", "location", "seniority", "min_years_exp", "url", "score",
-                        "text_rank", "vector_rank", "group_locations", "posted_at", "ghost_score"}
+                        "text_rank", "vector_rank", "group_locations", "posted_at", "ghost_score",
+                        "job_function"}
+    assert top["job_function"] == "engineering"

@@ -1,0 +1,107 @@
+{
+  "list": {
+    "offset": 0,
+    "limit": 100,
+    "totalFound": 3,
+    "content": [
+      {
+        "id": "744000165908179",
+        "name": "Associate Software Engineer",
+        "company": {
+          "identifier": "Exampleco",
+          "name": "Example Co"
+        },
+        "releasedDate": "2026-12-05T05:44:59.132Z",
+        "location": {
+          "city": "Hyderabad",
+          "country": "in",
+          "remote": false,
+          "hybrid": true,
+          "fullLocation": "Hyderabad, , India"
+        },
+        "department": {},
+        "function": {
+          "id": "information_technology",
+          "label": "Information Technology"
+        },
+        "experienceLevel": {
+          "id": "entry_level",
+          "label": "Entry Level"
+        }
+      },
+      {
+        "id": "744000165908200",
+        "name": "Solutions Architect",
+        "company": {
+          "identifier": "Exampleco",
+          "name": "Example Co"
+        },
+        "releasedDate": "2026-12-06T05:44:59.132Z",
+        "location": {
+          "city": "Austin",
+          "region": "TX",
+          "country": "us",
+          "remote": true,
+          "hybrid": false,
+          "fullLocation": "Austin, TX, United States"
+        },
+        "department": {
+          "id": "1",
+          "label": "Field Engineering"
+        },
+        "function": {
+          "id": "other",
+          "label": "Other"
+        }
+      },
+      {
+        "id": "744000165908300",
+        "name": "Unlisted meanwhile",
+        "company": {
+          "name": "Example Co"
+        },
+        "location": {
+          "country": "in"
+        }
+      }
+    ]
+  },
+  "details": {
+    "744000165908179": {
+      "id": "744000165908179",
+      "postingUrl": "https://jobs.smartrecruiters.com/Exampleco/744000165908179-associate-software-engineer",
+      "jobAd": {
+        "sections": {
+          "companyDescription": {
+            "title": "Company Description",
+            "text": "<p>Boilerplate about Example Co.</p>"
+          },
+          "jobDescription": {
+            "title": "Job Description",
+            "text": "<p>Write Java services for our billing platform.</p>"
+          },
+          "qualifications": {
+            "title": "Qualifications",
+            "text": "<ul><li>0-2 years of experience in Java</li></ul>"
+          },
+          "additionalInformation": {
+            "title": "Additional Information",
+            "text": "<p>Hybrid, 3 days a week.</p>"
+          }
+        }
+      }
+    },
+    "744000165908200": {
+      "id": "744000165908200",
+      "postingUrl": "https://jobs.smartrecruiters.com/Exampleco/744000165908200-solutions-architect",
+      "jobAd": {
+        "sections": {
+          "jobDescription": {
+            "title": "Job Description",
+            "text": "<p>Run technical demos for customers.</p>"
+          }
+        }
+      }
+    }
+  }
+}

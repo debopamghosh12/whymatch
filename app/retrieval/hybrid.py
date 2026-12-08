@@ -6,16 +6,23 @@ Reciprocal Rank Fusion, in a single SQL query.
 After fusion, a multi-location group (same listing in several cities) is shown
 once, and at most `per_company` jobs per company are returned.
 
+The query is cleaned first (app/retrieval/query.py): words a filter already
+enforces are dropped, and the text arm only admits jobs matching a specific word.
+
 Location semantics:
   countries      job.country must be one of these ...
-  remote_ok      ... or the job is remote and not tied to another country (country IS NULL).
-                 A "Remote - US" job has country US, so it does not leak into an India search.
+  remote_ok      ... or the job is remote, not tied to another country (country IS NULL),
+                 and names no region that excludes them ("Remote, EMEA" is out for IN;
+                 "Remote, APAC", "Remote, Global" and plain "Remote" are in).
   remote_only    only remote jobs (combined with the above).
+
+Seniority: `seniority` lists allowed levels; `include_unknown_seniority` adds
+'unknown'; `include_stretch_roles` (with 'entry' requested) adds 'mid' jobs that ask
+for at most STRETCH_MAX_YEARS of experience.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -25,7 +32,12 @@ import psycopg
 
 from app.embeddings.base import Embedder
 from app.embeddings.job_text import embedding_tag
+from app.ingest.geo import regions_covering
+from app.ingest.job_function import FUNCTIONS
 from app.ingest.seniority import LEVELS
+from app.retrieval.query import prepare_query, text_query
+
+__all__ = ["SearchFilters", "SearchHit", "hybrid_search", "prepare_query", "text_query"]
 
 Mode = Literal["hybrid", "text", "vector"]
 
@@ -33,6 +45,7 @@ DEFAULT_CANDIDATES = 200
 DEFAULT_RRF_K = 60
 DEFAULT_PER_COMPANY = 2
 DEFAULT_MAX_GHOST = 0.5
+STRETCH_MAX_YEARS = 1
 
 
 @dataclass(frozen=True)
@@ -42,6 +55,8 @@ class SearchFilters:
     remote_only: bool = False
     seniority: Sequence[str] | None = None
     include_unknown_seniority: bool = False
+    include_stretch_roles: bool = False
+    functions: Sequence[str] | None = None
     max_years_exp: int | None = None
     max_age_days: int | None = None
     exclude_companies: Sequence[str] | None = None
@@ -51,6 +66,9 @@ class SearchFilters:
         bad = set(self.seniority or ()) - set(LEVELS)
         if bad:
             raise ValueError(f"unknown seniority level(s): {sorted(bad)}")
+        bad = set(self.functions or ()) - set(FUNCTIONS)
+        if bad:
+            raise ValueError(f"unknown job function(s): {sorted(bad)}")
 
 
 @dataclass(frozen=True)
@@ -64,29 +82,13 @@ class SearchHit:
     is_remote: bool
     seniority: str
     min_years_exp: int | None
+    job_function: str
     url: str | None
     posted_at: datetime | None
     ghost_score: float | None
     score: float
     text_rank: int | None
     vector_rank: int | None
-
-
-_OPERATORS = re.compile(r'["]|(?:^|\s)-\S|\bor\b', re.I)
-_WORD = re.compile(r"[\w+#.]+")
-
-
-def text_query(query: str) -> str:
-    """Input for websearch_to_tsquery.
-
-    Plain queries become "a or b or c", so a job need not contain every word
-    (ts_rank_cd still rewards jobs matching more of them, closer together).
-    Queries using web-search syntax (quotes, -exclusions, or) pass through as-is.
-    """
-    if _OPERATORS.search(query):
-        return query
-    words = [w for w in _WORD.findall(query) if w.lower() not in {"or", "and"}]
-    return " or ".join(words)
 
 
 _SQL = """
@@ -100,13 +102,16 @@ WITH filtered AS MATERIALIZED (
       AND (
             %(countries)s::text[] IS NULL
             OR j.country = ANY(%(countries)s::text[])
-            OR (%(remote_ok)s AND j.is_remote AND j.country IS NULL)
+            OR (%(remote_ok)s AND j.is_remote AND j.country IS NULL
+                AND (j.remote_regions IS NULL OR j.remote_regions && %(regions)s::text[]))
       )
       AND (
             %(seniority)s::text[] IS NULL
             OR j.seniority = ANY(%(seniority)s::text[])
             OR (%(include_unknown)s AND j.seniority = 'unknown')
+            OR (%(stretch)s AND j.seniority = 'mid' AND j.min_years_exp <= %(stretch_years)s::int)
       )
+      AND (%(functions)s::text[] IS NULL OR j.job_function = ANY(%(functions)s::text[]))
       AND (%(max_years)s::int IS NULL OR j.min_years_exp IS NULL OR j.min_years_exp <= %(max_years)s::int)
       AND (
             %(max_age_days)s::int IS NULL
@@ -115,9 +120,14 @@ WITH filtered AS MATERIALIZED (
       AND (%(exclude)s::text[] IS NULL OR NOT (lower(j.company) = ANY(%(exclude)s::text[])))
 ),
 text_hits AS (
-    SELECT f.id, row_number() OVER (ORDER BY ts_rank_cd(f.tsv, q.q, 1) DESC, f.id) AS rank
-    FROM filtered f, (SELECT websearch_to_tsquery('english', %(text_query)s) AS q) q
-    WHERE %(text_k)s::int > 0 AND f.tsv @@ q.q
+    -- specific terms decide the order; generic ones ("engineer") only break ties
+    SELECT f.id, row_number() OVER (
+               ORDER BY ts_rank_cd(f.tsv, q.required, 1) DESC, ts_rank_cd(f.tsv, q.ranked, 1) DESC, f.id
+           ) AS rank
+    FROM filtered f,
+         (SELECT websearch_to_tsquery('english', %(text_all)s) AS ranked,
+                 websearch_to_tsquery('english', %(text_required)s) AS required) q
+    WHERE %(text_k)s::int > 0 AND f.tsv @@ q.required
     ORDER BY rank
     LIMIT %(text_k)s::int
 ),
@@ -153,7 +163,7 @@ SELECT j.id, j.title, j.company, j.location,
            SELECT string_agg(DISTINCT m.location, ' / ')
            FROM jobs m WHERE m.group_id = j.group_id AND m.is_active
        ) END AS group_locations,
-       j.country, j.is_remote, j.seniority, j.min_years_exp, j.url, j.posted_at, j.ghost_score,
+       j.country, j.is_remote, j.seniority, j.min_years_exp, j.job_function, j.url, j.posted_at, j.ghost_score,
        c.score, c.text_rank, c.vector_rank
 FROM capped c
 JOIN jobs j ON j.id = c.id
@@ -191,19 +201,27 @@ def hybrid_search(
         raise ValueError(f"unknown mode {mode!r}")
     use_text = mode in ("hybrid", "text")
     use_vector = mode in ("hybrid", "vector")
+    prepared = prepare_query(query, filters)
+    countries = _array(filters.countries, upper=True)
+    seniority = _array(filters.seniority)
     params = {
         "max_ghost": filters.max_ghost_score,
         "remote_only": filters.remote_only,
-        "countries": _array(filters.countries, upper=True),
+        "countries": countries,
         "remote_ok": filters.remote_ok,
-        "seniority": _array(filters.seniority),
+        "regions": regions_covering(countries or []),
+        "seniority": seniority,
         "include_unknown": filters.include_unknown_seniority,
+        "stretch": bool(filters.include_stretch_roles and seniority and "entry" in seniority),
+        "stretch_years": STRETCH_MAX_YEARS,
+        "functions": _array(filters.functions),
         "max_years": filters.max_years_exp,
         "max_age_days": filters.max_age_days,
         "exclude": _array(filters.exclude_companies, lower=True),
-        "text_query": text_query(query),
+        "text_all": prepared.text_all,
+        "text_required": prepared.text_required,
         "text_k": candidates if use_text else 0,
-        "qvec": embedder.embed_query(query) if use_vector else None,
+        "qvec": embedder.embed_query(prepared.semantic) if use_vector else None,
         "vector_k": candidates if use_vector else 0,
         "tag": embedding_tag(embedder.model_name),
         "rrf_k": rrf_k,

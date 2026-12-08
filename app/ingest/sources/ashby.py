@@ -6,6 +6,7 @@ from app.ingest.geo import resolve_country
 from app.ingest.normalize import (
     JobPosting,
     clean_str,
+    join_departments,
     company_from_slug,
     detect_remote,
     html_to_text,
@@ -40,6 +41,7 @@ def parse_ashby_job(job: dict[str, Any], org: str) -> JobPosting | None:
         url=job.get("jobUrl"),
         posted_at=parse_datetime(job.get("publishedAt")),
         country=resolve_country(location, structured=_address_country(job)),
+        department=join_departments(job.get("department"), job.get("team")),
     )
 
 

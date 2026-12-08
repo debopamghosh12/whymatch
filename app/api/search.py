@@ -15,6 +15,7 @@ from app.db import get_connection
 from app.embeddings import Embedder, get_embedder
 from app.retrieval.hybrid import (
     DEFAULT_CANDIDATES,
+    prepare_query,
     DEFAULT_MAX_GHOST,
     DEFAULT_PER_COMPANY,
     DEFAULT_RRF_K,
@@ -25,6 +26,8 @@ from app.retrieval.hybrid import (
 router = APIRouter()
 
 Seniority = Literal["intern", "entry", "mid", "senior", "staff_plus", "unknown"]
+JobFunction = Literal["engineering", "data_ml", "product", "design", "recruiting",
+                      "sales", "marketing", "ops", "support", "other"]
 
 
 class SearchRequest(BaseModel):
@@ -34,6 +37,9 @@ class SearchRequest(BaseModel):
     remote_only: bool = False
     seniority: list[Seniority] | None = None
     include_unknown_seniority: bool = False
+    include_stretch_roles: bool = Field(
+        default=False, description="with 'entry' in seniority, also mid-level jobs asking <= 1 year")
+    functions: list[JobFunction] | None = None
     max_years_exp: int | None = Field(default=None, ge=0, le=30)
     max_age_days: int | None = Field(default=None, ge=1, le=3650)
     exclude_companies: list[str] | None = Field(default=None, max_length=100)
@@ -60,6 +66,8 @@ class SearchRequest(BaseModel):
             remote_only=self.remote_only,
             seniority=self.seniority,
             include_unknown_seniority=self.include_unknown_seniority,
+            include_stretch_roles=self.include_stretch_roles,
+            functions=self.functions,
             max_years_exp=self.max_years_exp,
             max_age_days=self.max_age_days,
             exclude_companies=self.exclude_companies,
@@ -77,6 +85,7 @@ class SearchResult(BaseModel):
     is_remote: bool
     seniority: str
     min_years_exp: int | None
+    job_function: str
     url: str | None
     posted_at: datetime | None
     ghost_score: float | None
@@ -87,6 +96,7 @@ class SearchResult(BaseModel):
 
 class SearchResponse(BaseModel):
     query: str
+    searched_as: str = Field(description="query after removing words the filters already cover")
     mode: str
     count: int
     results: list[SearchResult]
@@ -127,6 +137,7 @@ def search(
     )
     return SearchResponse(
         query=req.query,
+        searched_as=prepare_query(req.query, req.filters()).semantic,
         mode=req.mode,
         count=len(hits),
         results=[SearchResult(**hit.__dict__) for hit in hits],
