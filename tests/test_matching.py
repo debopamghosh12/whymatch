@@ -362,3 +362,15 @@ def test_unknown_prompt_version_rejected(fresh_db):
     migrate(fresh_db)
     with get_connection(fresh_db, autocommit=True) as conn, pytest.raises(ValueError, match="prompt version"):
         match_profile(conn, FakeEmbedder(), FakeLLM(), PROFILE, prompt_version="rerank_v9")
+
+
+@pytest.mark.db
+def test_grounding_stats_for_shown_jobs_only(db):
+    conn, ids = db
+    scores = {ids["pay"]: 9, ids["ord"]: 8, ids["srch"]: 7, ids["risk"]: 1}
+    result = match_profile(conn, FakeEmbedder(), FakeLLM(responder=responder(scores)), PROFILE, use_cache=False)
+    s = result.stats
+    shown = {m.hit.id for m in result.matches}
+    assert ids["risk"] not in shown and len(shown) == 3
+    assert s.grounding.proposed == 4 * len(GOOD) and s.grounding_shown.proposed == 3 * len(GOOD)
+    assert s.as_dict()["grounding_shown"]["kept"] == 9

@@ -6,7 +6,8 @@
      the same company (e.g. "SDE Intern" and "SDE I" with the same text)
   4. LLM re-rank the first `rerank_n` (20) survivors in batches of `batch_size` (5);
      cached per (profile_hash, job_id, prompt_version)
-  5. ground every reason's quote in the description; a job with < 2 grounded reasons
+  5. ground every reason's quote in the description (stats for all jobs and, separately,
+     for the shown ones: reasons on fit 1-2 jobs are never seen); a job with < 2 grounded reasons
      is re-asked once on its own (unless its fit is already below LOW_FIT)
   6. jobs with >= 2 grounded reasons, by fit_score (then hybrid score). Jobs below
      LOW_FIT are low_confidence and only fill the top `top_k` when fewer than `top_k`
@@ -97,11 +98,13 @@ class MatchStats:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     llm_latency_ms: int = 0
-    grounding: GroundingStats = field(default_factory=GroundingStats)
+    grounding: GroundingStats = field(default_factory=GroundingStats)  # every re-ranked job
+    grounding_shown: GroundingStats = field(default_factory=GroundingStats)  # returned matches only
 
     def as_dict(self) -> dict:
         d = asdict(self)
         d["grounding"] = self.grounding.as_dict()
+        d["grounding_shown"] = self.grounding_shown.as_dict()
         return d
 
 
@@ -298,10 +301,11 @@ def match_profile(
         assessments.update(_ask(llm, prompt_for(batch), batch, stats))
 
     # 5. ground, re-ask once when < MIN_GROUNDED
-    def ground(text: JobText, a: JobAssessment) -> list[GroundedReason]:
-        kept, _ = ground_reasons(text, a.reasons, stats.grounding,
-                                 require_profile_match=spec.require_profile_match)
+    def ground(text: JobText, a: JobAssessment, job_stats: GroundingStats) -> list[GroundedReason]:
+        kept, _ = ground_reasons(text, a.reasons, job_stats, require_profile_match=spec.require_profile_match)
         return kept
+
+    per_job: dict[int, GroundingStats] = {}
 
     scored: list[Match] = []
     fresh: list[tuple[JobAssessment, str]] = []
@@ -310,24 +314,26 @@ def match_profile(
         if a is None:
             continue
         text = JobText(c.description)
-        grounded = ground(text, a)
+        job_stats = per_job[c.id] = GroundingStats()
+        grounded = ground(text, a, job_stats)
         reasked = False
         if len(grounded) < MIN_GROUNDED and c.id not in cached_ids:
             if _is_low(a):
                 stats.reask_skipped_low_fit += 1  # a weak fit is not worth another call
             else:
                 reasked = True
-                stats.grounding.jobs_reasked += 1
+                job_stats.jobs_reasked += 1
                 kept_quotes = {normalize_text(r.quote) for r in grounded}
                 failed = [r.quote for r in a.reasons
                           if normalize_text(text.check(r.quote).source or r.quote) not in kept_quotes]
                 again = _ask(llm, prompt_for([c], failed), [c], stats).get(c.id)
                 if again is not None:
-                    regrounded = ground(text, again)
+                    regrounded = ground(text, again, job_stats)
                     if len(regrounded) > len(grounded):
                         grounded, a = regrounded, again
                 if len(grounded) >= MIN_GROUNDED:
-                    stats.grounding.jobs_recovered += 1
+                    job_stats.jobs_recovered += 1
+        stats.grounding.add(job_stats)
         if c.id not in cached_ids:
             fresh.append((a, c.content_hash))
         if len(grounded) >= MIN_GROUNDED:
@@ -350,6 +356,8 @@ def match_profile(
         filler = low[:top_k - len(matches)]
         stats.low_confidence_shown = len(filler)
         matches += filler
+    for m in matches:
+        stats.grounding_shown.add(per_job[m.hit.id])
 
     for call in getattr(llm, "calls", [])[calls_before:]:
         stats.prompt_tokens += call.prompt_tokens or 0

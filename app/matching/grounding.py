@@ -9,7 +9,8 @@ quote is replaced by the source text itself, so what we show is verbatim.
 Rejected: quotes not found, shorter than MIN_QUOTE_WORDS (too thin to be
 evidence), repeats of a quote already used for the same job, and quotes of
 boilerplate that says nothing about the work: location/office/work-mode lines,
-benefits and perks, company background, equal-opportunity text (BOILERPLATE).
+benefits and perks, company background, equal-opportunity text (BOILERPLATE),
+and section headings (is_heading: ends with ':', or a short line with no verb).
 With require_profile_match (rerank_v2+), a reason must name the profile item it uses.
 """
 
@@ -46,6 +47,37 @@ BOILERPLATE = re.compile(
     re.I,
 )
 
+# Section headings ("What You'll Own:", "About the role") are not evidence.
+HEADING_MAX_WORDS = 6  # a line shorter than this with no verb is a heading
+_VERBS = frozenset("""
+    am is are was were be been being has have had do does did will would can could should must may might
+    shall own build builds write writes design designs develop develops work works lead leads use uses
+    create creates manage manages run runs ship ships drive drives deliver delivers make makes help helps
+    join joins collaborate collaborates partner partners support supports maintain maintains improve
+    improves implement implements solve solves learn learns know knows need needs want wants define
+    defines scale scales test tests deploy deploys debug debugs analyse analyze analyses analyzes code
+    codes architect contribute contributes mentor mentors operate operates monitor monitors automate
+    automates research researches prototype prototypes explore explores report reports review reviews
+    ll re ve
+""".split())
+_HAS_DIGIT = re.compile(r"\d")
+
+
+def is_heading(line: str) -> bool:
+    """A section heading: ends with ':' or is a short line with no verb.
+
+    Short lines with a digit ("3+ years of Java") or a comma list ("Python, Go, Kafka")
+    are requirements, not headings.
+    """
+    text = _BULLET.sub("", line or "").strip()
+    if text.endswith(":"):
+        return True
+    words = [w for w in (normalize_word(x) for x in re.split(r"[\s'’]+", text)) if w]
+    if len(words) >= HEADING_MAX_WORDS or _HAS_DIGIT.search(text) or "," in text:
+        return False
+    return not any(w in _VERBS or (len(w) > 4 and w.endswith(("ing", "ed"))) for w in words)
+
+
 _TRANSLATE = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"',
                             "–": "-", "—": "-", "−": "-", " ": " "})
 _PUNCT = re.compile(r"[^\w+#]+")  # keep c++ / c#
@@ -67,6 +99,7 @@ class QuoteCheck:
     method: str  # "exact" | "fuzzy" | "not_found" | "too_short"
     similarity: float
     source: str | None  # the matching span of the description, verbatim
+    line: str | None = None  # the whole description line the span is in
 
 
 @dataclass
@@ -97,11 +130,11 @@ class JobText:
             kept = [line.norm[i] for i in idx]
             for start in range(len(kept) - n + 1):
                 if kept[start:start + n] == q_words:
-                    return QuoteCheck(True, "exact", 1.0, _span(line, idx, start, n))
+                    return QuoteCheck(True, "exact", 1.0, _span(line, idx, start, n), " ".join(line.words))
         matcher = SequenceMatcher(None, autojunk=False)
         matcher.set_seq2(target)  # difflib caches analysis of seq2
         max_len_gap = len(target) * (1 - FUZZY_MIN) * 2
-        best = (0.0, None)
+        best = (0.0, None, None)
         for line in self.lines:
             idx = [i for i, w in enumerate(line.norm) if w]  # positions of real words
             kept = [line.norm[i] for i in idx]
@@ -117,9 +150,9 @@ class JobText:
                         continue
                     ratio = matcher.ratio()
                     if ratio > best[0]:
-                        best = (ratio, _span(line, idx, start, size))
+                        best = (ratio, _span(line, idx, start, size), " ".join(line.words))
         if best[0] >= FUZZY_MIN:
-            return QuoteCheck(True, "fuzzy", round(best[0], 3), best[1])
+            return QuoteCheck(True, "fuzzy", round(best[0], 3), best[1], best[2])
         return QuoteCheck(False, "not_found", round(best[0], 3), None)
 
 
@@ -139,6 +172,7 @@ class GroundingStats:
     dropped_over_limit: int = 0  # grounded, but beyond the 3 reasons we show
     dropped_boilerplate: int = 0  # found, but a location/benefits/company/EEO line
     dropped_no_profile_match: int = 0  # rerank_v2+: reason names no profile item
+    dropped_heading: int = 0  # found, but a section heading ("What You'll Own:")
     jobs_reasked: int = 0
     jobs_recovered: int = 0  # re-ask brought the job to >= 2 grounded reasons
     examples_dropped: list[str] = field(default_factory=list)
@@ -150,12 +184,12 @@ class GroundingStats:
     @property
     def dropped(self) -> int:
         return (self.dropped_not_found + self.dropped_too_short + self.dropped_duplicate
-                + self.dropped_over_limit + self.dropped_boilerplate + self.dropped_no_profile_match)
+                + self.dropped_over_limit + self.dropped_boilerplate + self.dropped_no_profile_match + self.dropped_heading)
 
     def add(self, other: GroundingStats) -> None:
         for name in ("proposed", "kept_exact", "kept_fuzzy", "dropped_not_found", "dropped_too_short",
                      "dropped_duplicate", "dropped_over_limit", "dropped_boilerplate",
-                     "dropped_no_profile_match", "jobs_reasked", "jobs_recovered"):
+                     "dropped_no_profile_match", "dropped_heading", "jobs_reasked", "jobs_recovered"):
             setattr(self, name, getattr(self, name) + getattr(other, name))
         self.examples_dropped = (self.examples_dropped + other.examples_dropped)[:10]
 
@@ -167,6 +201,7 @@ class GroundingStats:
             "dropped_duplicate": self.dropped_duplicate, "dropped_over_limit": self.dropped_over_limit,
             "dropped_boilerplate": self.dropped_boilerplate,
             "dropped_no_profile_match": self.dropped_no_profile_match,
+            "dropped_heading": self.dropped_heading,
             "jobs_reasked": self.jobs_reasked, "jobs_recovered": self.jobs_recovered,
             "kept_rate": round(self.kept / self.proposed, 3) if self.proposed else None,
             "examples_dropped": self.examples_dropped,
@@ -209,6 +244,10 @@ def ground_reasons(description: str | JobText, reasons, stats: GroundingStats | 
         if BOILERPLATE.search(check.source or ""):
             stats.dropped_boilerplate += 1
             stats.examples_dropped = (stats.examples_dropped + [f"boilerplate: {check.source[:120]}"])[:10]
+            continue
+        if (check.source or "").rstrip().endswith(":") or is_heading(check.line or ""):
+            stats.dropped_heading += 1
+            stats.examples_dropped = (stats.examples_dropped + [f"heading: {check.source[:120]}"])[:10]
             continue
         key = normalize_text(check.source or "")
         if key in seen:

@@ -131,3 +131,37 @@ def test_normalize_text():
 def test_boilerplate_lines(line, boilerplate):
     from app.matching.grounding import BOILERPLATE
     assert bool(BOILERPLATE.search(line)) is boilerplate
+
+
+@pytest.mark.parametrize(
+    ("line", "heading"),
+    [
+        ("What You'll Own:", True),
+        ("What you'll own as Associate SDE at Hevo:", True),
+        ("About the role", True),
+        ("Nice-to-haves", True),
+        ("- Requirements", True),
+        ("You will own the billing service", False),
+        ("Build REST APIs in Python", False),
+        ("3+ years of Java experience", False),
+        ("Python, Django, PostgreSQL", False),
+        ("Strong fundamentals in data structures and algorithms", False),
+    ],
+)
+def test_is_heading(line, heading):
+    from app.matching.grounding import is_heading
+    assert is_heading(line) is heading
+
+
+def test_heading_quotes_are_dropped():
+    desc = ("What You'll Own:\n- Build REST APIs in Python for payments\n"
+            "What you'll own as Associate SDE at Hevo:\n- Write tests for the ingestion service")
+    reasons = [
+        Reason(claim="a", quote="What You'll Own:"),
+        Reason(claim="b", quote="What you'll own as Associate SDE at Hevo:"),
+        Reason(claim="c", quote="What you'll own as Associate SDE"),  # part of a heading line
+        Reason(claim="d", quote="Build REST APIs in Python"),  # fragment of a longer line: kept
+    ]
+    kept, stats = ground_reasons(desc, reasons)
+    assert [r.claim for r in kept] == ["d"]
+    assert stats.dropped_heading == 3 and stats.dropped == 3

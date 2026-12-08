@@ -89,12 +89,17 @@ group collapse, company cap); `query.py` strips words the filters already cover.
 `python scripts/query_bench.py` writes `evals/bench/<date>.md`.
 
 Matching (`app/matching/`): `Profile` (`app/profile.py`) -> hybrid top 30 -> keyword
-dealbreakers -> LLM re-rank top 20 in batches of 5 (`prompts/rerank_v1.txt`) -> grounding
-(`grounding.py`: quotes must be in the description, fuzzy >= 0.9) with one re-ask -> top 3.
+dealbreakers -> same-company near-duplicate collapse -> LLM re-rank top 20 in batches of 5
+(`prompts/rerank_v2.txt`; v1 kept for comparison, `PROMPT_SPECS` in `engine.py`) -> grounding
+(`grounding.py`: quotes must be in the description, fuzzy >= 0.9; boilerplate and section-heading
+quotes dropped) with one re-ask -> top 3. Fit < 5 is low_confidence: shown only to fill a top 3
+with fewer than 3 confident matches. Low-fit jobs skip the re-ask: they would only ever be shown
+as labelled fillers, and on Groq's 8k TPM free tier each re-ask costs a rate-limited call
+(the first v2 run skipped 15 such re-asks). Grounding stats are reported for all jobs and shown jobs only.
 Results cached in `llm_rerank_cache` by (profile_hash, job_id, prompt_version); new prompt
 wording = new prompt file + version. LLM via `app/llm/` (`LLM_PROVIDER`, REST adapters, no SDK).
 
 ```bash
-python scripts/match_demo.py [--only N] [--no-cache] [-v]   # needs LLM_PROVIDER=gemini|groq + key
+python scripts/match_demo.py [--only N] [--no-cache] [--prompt-version rerank_v1|rerank_v2] [-v]   # needs LLM_PROVIDER=gemini|groq + key
 ``` Source tests use saved JSON in `tests/fixtures/`
 via `httpx.MockTransport`; pipeline tests use `tests/fakes/fake_source.py`.

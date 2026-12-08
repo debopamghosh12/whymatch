@@ -70,6 +70,15 @@ def _wrap(text: str, indent: str) -> str:
     return textwrap.fill(text, width=100, initial_indent=indent, subsequent_indent=indent)
 
 
+def grounding_line(label: str, g: GroundingStats) -> str:
+    rate = f" ({g.kept / g.proposed:.0%})" if g.proposed else ""
+    return (f"  {label}: {g.proposed} proposed, {g.kept} kept{rate} ({g.kept_exact} exact, {g.kept_fuzzy} fuzzy); "
+            f"dropped {g.dropped_not_found} not found / {g.dropped_too_short} too short / "
+            f"{g.dropped_duplicate} duplicate / {g.dropped_over_limit} over 3 / {g.dropped_boilerplate} boilerplate"
+            f" / {g.dropped_heading} heading / {g.dropped_no_profile_match} no profile item; "
+            f"re-asked {g.jobs_reasked}, recovered {g.jobs_recovered}")
+
+
 def print_result(profile: Profile, result: MatchResult, seconds: float) -> None:
     s, g = result.stats, result.stats.grounding
     print("=" * 100)
@@ -80,12 +89,8 @@ def print_result(profile: Profile, result: MatchResult, seconds: float) -> None:
           f"re-ranked {s.reranked} (cache hits {s.cache_hits}), LLM calls {s.llm_calls} "
           f"({s.llm_failed_batches} failed, {s.llm_missing_jobs} jobs missing from replies), "
           f"eligible {s.eligible} ({s.eligible_confident} confident)")
-    print(f"  grounding: {g.proposed} reasons proposed, {g.kept} kept ({g.kept_exact} exact, "
-          f"{g.kept_fuzzy} fuzzy), dropped {g.dropped_not_found} not found / {g.dropped_too_short} too short"
-          f" / {g.dropped_duplicate} duplicate / {g.dropped_over_limit} over 3 / {g.dropped_boilerplate}"
-          f" boilerplate / {g.dropped_no_profile_match} no profile item; "
-          f"re-asked {g.jobs_reasked} job(s), recovered {g.jobs_recovered}, "
-          f"skipped {s.reask_skipped_low_fit} (low fit)")
+    print(grounding_line("grounding, all jobs", g) + f"; re-ask skipped {s.reask_skipped_low_fit} (low fit)")
+    print(grounding_line("grounding, shown   ", s.grounding_shown))
     print(f"  tokens {s.prompt_tokens} in / {s.completion_tokens} out, LLM time {s.llm_latency_ms / 1000:.1f}s, "
           f"wall {seconds:.1f}s, run #{result.run_id}")
     for d in s.near_duplicates_collapsed:
@@ -135,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     embedder = get_embedder(settings)
     print(f"LLM: {settings.llm_provider} / {llm.model_name}")
 
-    total = GroundingStats()
+    total, total_shown = GroundingStats(), GroundingStats()
     profiles = [PROFILES[args.only - 1]] if args.only else PROFILES
     with get_connection(settings.database_url, autocommit=True) as conn:
         for profile in profiles:
@@ -144,15 +149,12 @@ def main(argv: list[str] | None = None) -> int:
                                    prompt_version=args.prompt_version)
             print_result(profile, result, time.perf_counter() - start)
             total.add(result.stats.grounding)
+            total_shown.add(result.stats.grounding_shown)
 
     print("=" * 100)
-    print(f"TOTAL grounding: {total.proposed} proposed, {total.kept} kept "
-          f"({total.kept / total.proposed:.0%})" if total.proposed else "TOTAL grounding: nothing proposed")
-    print(f"  exact {total.kept_exact}, fuzzy {total.kept_fuzzy}, not found {total.dropped_not_found}, "
-          f"too short {total.dropped_too_short}, duplicate {total.dropped_duplicate}, "
-          f"over limit {total.dropped_over_limit}, boilerplate {total.dropped_boilerplate}, "
-          f"no profile item {total.dropped_no_profile_match}; jobs re-asked {total.jobs_reasked}, "
-          f"recovered {total.jobs_recovered}")
+    print("TOTAL")
+    print(grounding_line("grounding, all jobs", total))
+    print(grounding_line("grounding, shown   ", total_shown))
     for ex in total.examples_dropped[:5]:
         print(f"  dropped e.g. {ex}")
     return 0
