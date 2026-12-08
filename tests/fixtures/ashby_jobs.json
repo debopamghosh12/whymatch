@@ -1,0 +1,59 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "8f0e1a2b-3c4d-4e5f-9a0b-aaaaaaaaaaaa",
+      "title": "Software Engineer, Product",
+      "department": "Engineering",
+      "team": "Product Engineering",
+      "employmentType": "FullTime",
+      "location": "Remote (India)",
+      "secondaryLocations": [
+        {"location": "Bengaluru", "address": {"postalAddress": {"addressCountry": "India", "addressLocality": "Bengaluru"}}}
+      ],
+      "publishedAt": "2026-11-15T06:00:00.000+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {"postalAddress": {"addressCountry": "India"}},
+      "jobUrl": "https://jobs.ashbyhq.com/exampleashby/8f0e1a2b-3c4d-4e5f-9a0b-aaaaaaaaaaaa",
+      "applyUrl": "https://jobs.ashbyhq.com/exampleashby/8f0e1a2b-3c4d-4e5f-9a0b-aaaaaaaaaaaa/application",
+      "descriptionHtml": "<p><strong>About the role</strong></p><p>You will ship features end to end in TypeScript and React.</p><ul><li><p>Own projects from spec to launch</p></li><li><p>Pair with design</p></li></ul>",
+      "descriptionPlain": "About the role\nYou will ship features end to end in TypeScript and React.",
+      "compensation": {
+        "compensationTierSummary": "₹35L – ₹55L",
+        "scrapeableCompensationSalarySummary": "₹35L - ₹55L",
+        "compensationTiers": [],
+        "summaryComponents": [
+          {"compensationType": "Salary", "interval": "1 YEAR", "currencyCode": "INR", "minValue": 3500000, "maxValue": 5500000}
+        ]
+      }
+    },
+    {
+      "id": "8f0e1a2b-3c4d-4e5f-9a0b-bbbbbbbbbbbb",
+      "title": "Founding ML Engineer",
+      "department": "Research",
+      "team": "ML",
+      "employmentType": "FullTime",
+      "location": "San Francisco",
+      "secondaryLocations": [],
+      "publishedAt": "2026-12-01T00:00:00.000+00:00",
+      "isListed": true,
+      "isRemote": false,
+      "jobUrl": "https://jobs.ashbyhq.com/exampleashby/8f0e1a2b-3c4d-4e5f-9a0b-bbbbbbbbbbbb",
+      "descriptionHtml": "<p>Train and evaluate retrieval models. Fully remote is not available.</p>",
+      "descriptionPlain": "Train and evaluate retrieval models.",
+      "compensation": {"compensationTierSummary": null, "summaryComponents": []}
+    },
+    {
+      "id": "8f0e1a2b-3c4d-4e5f-9a0b-cccccccccccc",
+      "title": "Internal Transfer Only",
+      "location": "Remote",
+      "publishedAt": "2026-12-02T00:00:00.000+00:00",
+      "isListed": false,
+      "isRemote": true,
+      "jobUrl": "https://jobs.ashbyhq.com/exampleashby/8f0e1a2b-3c4d-4e5f-9a0b-cccccccccccc",
+      "descriptionHtml": "<p>Hidden.</p>"
+    }
+  ]
+}

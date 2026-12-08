@@ -10,13 +10,15 @@ CONNECT_TIMEOUT_S = 5
 
 
 @contextmanager
-def get_connection(dsn: str | None = None) -> Iterator[psycopg.Connection]:
+def get_connection(
+    dsn: str | None = None, *, autocommit: bool = False
+) -> Iterator[psycopg.Connection]:
     """Open a connection with the pgvector type registered.
 
     Commits on clean exit, rolls back on exception, always closes.
     """
     dsn = dsn or get_settings().database_url
-    with psycopg.connect(dsn, connect_timeout=CONNECT_TIMEOUT_S) as conn:
+    with psycopg.connect(dsn, connect_timeout=CONNECT_TIMEOUT_S, autocommit=autocommit) as conn:
         register_vector(conn)
         yield conn
 

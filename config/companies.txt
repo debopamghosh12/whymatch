@@ -1,0 +1,56 @@
+# Job boards to ingest, one per line: greenhouse:<token> | lever:<company> | ashby:<org>
+# Focus: companies hiring engineers in India or remote.
+# Verify with: python scripts/check_boards.py [--prune]
+
+# --- Greenhouse ---
+greenhouse:gitlab
+greenhouse:cloudflare
+greenhouse:mongodb
+greenhouse:elastic
+greenhouse:datadog
+greenhouse:stripe
+greenhouse:coinbase
+greenhouse:twilio
+greenhouse:databricks
+greenhouse:grafanalabs
+greenhouse:canonical
+greenhouse:intercom
+greenhouse:vercel
+greenhouse:figma
+greenhouse:discord
+greenhouse:dropbox
+greenhouse:pinterest
+greenhouse:reddit
+greenhouse:fivetran
+greenhouse:rubrik
+greenhouse:airtable
+greenhouse:hackerrank
+greenhouse:okta
+greenhouse:samsara
+greenhouse:druva
+greenhouse:groww
+greenhouse:inmobi
+
+# --- Lever ---
+lever:palantir
+lever:cred
+lever:meesho
+lever:zeta
+lever:spotify
+lever:paytm
+lever:toptal
+lever:mindtickle
+
+# --- Ashby ---
+ashby:linear
+ashby:notion
+ashby:ramp
+ashby:openai
+ashby:supabase
+ashby:posthog
+ashby:deel
+ashby:replit
+ashby:atlan
+ashby:elevenlabs
+ashby:airbyte
+ashby:sarvam

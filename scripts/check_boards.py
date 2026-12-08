@@ -1,0 +1,77 @@
+"""Hit every board in config/companies.txt and print job counts.
+
+python scripts/check_boards.py [--prune] [--delay 0.5]
+
+--prune removes boards that return HTTP 404 from the file. Other errors are
+reported but kept (they may be transient).
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.ingest.sources import (  # noqa: E402
+    DEFAULT_BOARDS_FILE,
+    BoardNotFound,
+    HttpFetcher,
+    build_source,
+    load_boards,
+    make_client,
+    remove_boards,
+)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--boards-file", type=Path, default=DEFAULT_BOARDS_FILE)
+    parser.add_argument("--prune", action="store_true", help="remove 404 boards from the file")
+    parser.add_argument("--delay", type=float, default=0.5)
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+
+    specs = load_boards(args.boards_file)
+    width = max(len(s.name) for s in specs)
+    not_found: set[str] = set()
+    failed: set[str] = set()
+    totals: Counter[str] = Counter()
+
+    with make_client() as client:
+        fetcher = HttpFetcher(client)
+        for i, spec in enumerate(specs):
+            if i:
+                time.sleep(args.delay)
+            try:
+                jobs = build_source(spec, fetcher).fetch()
+            except BoardNotFound:
+                not_found.add(spec.name)
+                print(f"  404   {spec.name:<{width}}")
+                continue
+            except Exception as exc:
+                failed.add(spec.name)
+                print(f"  ERROR {spec.name:<{width}}  {type(exc).__name__}: {exc}")
+                continue
+            remote = sum(j.is_remote for j in jobs)
+            india = sum("india" in (j.location or "").lower() for j in jobs)
+            totals.update(jobs=len(jobs), remote=remote, india=india)
+            print(f"  ok    {spec.name:<{width}}  {len(jobs):>5} jobs  {remote:>4} remote  {india:>4} India")
+
+    ok = len(specs) - len(not_found) - len(failed)
+    print(f"\n{ok} ok, {len(not_found)} not found, {len(failed)} errors; "
+          f"{totals['jobs']} jobs ({totals['remote']} remote, {totals['india']} India)")
+    if not_found:
+        print("404:", ", ".join(sorted(not_found)))
+        if args.prune:
+            removed = remove_boards(args.boards_file, not_found)
+            print(f"pruned {removed} line(s) from {args.boards_file}")
+    return 0 if not (not_found or failed) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

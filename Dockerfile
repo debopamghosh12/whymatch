@@ -13,6 +13,8 @@ RUN pip install -r requirements.txt
 RUN useradd --create-home --uid 1000 appuser
 COPY app ./app
 COPY migrations ./migrations
+COPY config ./config
+COPY scripts ./scripts
 USER appuser
 
 EXPOSE 8000

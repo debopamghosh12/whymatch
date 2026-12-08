@@ -1,0 +1,47 @@
+[
+  {
+    "additional": "<div><b>Perks</b></div><div>• Health insurance for family</div><div>• Learning budget</div>",
+    "additionalPlain": "Perks\n• Health insurance for family\n• Learning budget",
+    "categories": {
+      "commitment": "Full-time",
+      "department": "Engineering",
+      "location": "Bangalore",
+      "team": "Platform",
+      "allLocations": ["Bangalore"]
+    },
+    "createdAt": 1763971200000,
+    "descriptionPlain": "We are hiring a platform engineer.",
+    "description": "<div>We are hiring a <b>platform engineer</b> to scale our APIs.</div><div><br></div><div>This role is on-site only.</div>",
+    "id": "5b1c2d3e-0000-4a5b-8c9d-111111111111",
+    "lists": [
+      {"text": "Requirements", "content": "<li>4+ years with Go or Python</li><li>Experience with Kafka &amp; Postgres</li>"},
+      {"text": "Nice to have", "content": "<li>Kubernetes</li>"}
+    ],
+    "text": "Platform Engineer",
+    "country": "IN",
+    "workplaceType": "onsite",
+    "hostedUrl": "https://jobs.lever.co/examplelever/5b1c2d3e-0000-4a5b-8c9d-111111111111",
+    "applyUrl": "https://jobs.lever.co/examplelever/5b1c2d3e-0000-4a5b-8c9d-111111111111/apply"
+  },
+  {
+    "additional": "",
+    "additionalPlain": "",
+    "categories": {
+      "commitment": "Full-time",
+      "department": "Engineering",
+      "location": "India",
+      "team": "Data",
+      "allLocations": ["India", "Singapore"]
+    },
+    "createdAt": 1764576000000,
+    "descriptionPlain": "Build data pipelines.",
+    "description": "<p>Build data pipelines with dbt and Airflow.</p>",
+    "id": "5b1c2d3e-0000-4a5b-8c9d-222222222222",
+    "lists": [],
+    "text": "Data Engineer",
+    "country": "IN",
+    "workplaceType": "remote",
+    "hostedUrl": "https://jobs.lever.co/examplelever/5b1c2d3e-0000-4a5b-8c9d-222222222222",
+    "applyUrl": "https://jobs.lever.co/examplelever/5b1c2d3e-0000-4a5b-8c9d-222222222222/apply"
+  }
+]

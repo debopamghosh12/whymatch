@@ -78,7 +78,10 @@ def test_main_reports_failure_without_traceback(tmp_path, capsys):
 
 # --- static checks on the real migrations ---------------------------------
 
-CREATE_RE = re.compile(r"\bCREATE\s+(?:UNIQUE\s+)?(TABLE|INDEX|EXTENSION|SCHEMA)\b(?!\s+IF\s+NOT\s+EXISTS)", re.I)
+CREATE_RE = re.compile(
+    r"\b(?:CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|EXTENSION|SCHEMA)|ADD\s+COLUMN)\b(?!\s+IF\s+NOT\s+EXISTS)",
+    re.I,
+)
 
 
 def test_repo_migrations_are_well_formed():

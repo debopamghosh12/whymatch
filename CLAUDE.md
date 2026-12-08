@@ -54,9 +54,20 @@ Schema changes: add a new `migrations/NNN_name.sql` (next number, idempotent,
 `IF NOT EXISTS` everywhere). Never edit an applied migration: the runner checksums
 them and refuses to run. `db/schema.sql` only creates the extension on first DB init.
 
+Ports: the compose DB is published on host port **5433** (`DB_PORT`), because a local
+Windows Postgres owns 5432. Host-side `DATABASE_URL` uses `localhost:5433`; inside the
+compose network the api still reaches it at `db:5432`.
+
 ```bash
-docker compose up -d --build     # db (pgvector) + api on :8000
+docker compose up -d --build     # db (pgvector) on :5433 + api on :8000
 pytest -m "not db"               # offline tests
 pytest -m db                     # tests that need the Compose DB
 python scripts/migrate.py        # apply pending migrations (uses DATABASE_URL)
+python scripts/check_boards.py [--prune]                     # live: job counts per board; --prune drops 404s
+python scripts/ingest.py [--source greenhouse] [--limit-boards N]  # live ingest into DATABASE_URL
 ```
+
+Ingestion (`app/ingest/`): boards are listed in `config/companies.txt`
+(`greenhouse:<token>`, `lever:<company>`, `ashby:<org>`). Ghost weights and thresholds
+live only in `app/ingest/ghost.py`. Source tests use saved JSON in `tests/fixtures/`
+via `httpx.MockTransport`; pipeline tests use `tests/fakes/fake_source.py`.
