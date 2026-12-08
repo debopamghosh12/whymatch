@@ -146,6 +146,7 @@ def test_groq_request_and_usage():
     assert req.headers["authorization"] == "Bearer g-456"
     body = json.loads(req.content)
     assert body["model"] == "llama-test" and body["response_format"] == {"type": "json_object"}
+    assert "reasoning_effort" not in body  # only sent to gpt-oss models
     assert (llm.calls[0].prompt_tokens, llm.calls[0].completion_tokens) == (20, 6)
 
 
@@ -186,7 +187,7 @@ def _settings(**kw):
 def test_get_llm_by_provider():
     assert isinstance(get_llm(_settings(llm_provider="fake")), FakeLLM)
     g = get_llm(_settings(llm_provider="groq", groq_api_key=SecretStr("k")))
-    assert isinstance(g, GroqClient) and g.model_name == "llama-3.3-70b-versatile"
+    assert isinstance(g, GroqClient) and g.model_name == "openai/gpt-oss-120b"
     assert g.limiter.rpm == 30
     m = get_llm(_settings(llm_provider="gemini", gemini_api_key=SecretStr("k"), llm_model="gemini-x", llm_rpm=5))
     assert isinstance(m, GeminiClient) and m.model_name == "gemini-x" and m.limiter.rpm == 5

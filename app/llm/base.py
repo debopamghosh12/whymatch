@@ -74,6 +74,7 @@ def parse_json(text: str, schema: type[T]) -> T:
 class BaseLLM:
     model: str
     limiter: RateLimiter | None = None
+    reserve_output_tokens: int = 1500  # added to the prompt estimate for tokens/minute limits
     calls: list[CallRecord] = field(default_factory=list)
     clock: Callable[[], float] = field(default=time.monotonic, repr=False)
 
@@ -86,7 +87,7 @@ class BaseLLM:
 
     def _call(self, prompt: str) -> Completion:
         if self.limiter is not None:
-            self.limiter.acquire(estimated_tokens=len(prompt) // 4 + 500)
+            self.limiter.acquire(estimated_tokens=len(prompt) // 4 + self.reserve_output_tokens)
         start = self.clock()
         ok = False
         completion: Completion | None = None
