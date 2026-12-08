@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from app.llm.base import BaseLLM, Completion, LLMError
+from app.llm.base import BaseLLM, Completion, LLMError, LLMHTTPError
 from app.llm.http import post_json
 
 # llama-3.3-70b-versatile was retired; gpt-oss-120b supports JSON mode, 131k context
@@ -32,12 +32,21 @@ class GroqClient(BaseLLM):
         }
         if self.reasoning_effort and self.model.startswith("openai/gpt-oss"):
             body["reasoning_effort"] = self.reasoning_effort
-        data = post_json(
-            self.http,
-            URL,
-            body,
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
-        )
+        try:
+            data = post_json(
+                self.http,
+                URL,
+                body,
+                headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+            )
+        except LLMHTTPError as exc:
+            # JSON mode: Groq rejects output it can't parse as JSON with 400 json_validate_failed
+            # and returns the text it generated. Hand that back so generate_json's validation and
+            # single retry apply, as for any other invalid reply.
+            error = exc.body.get("error", {}) if isinstance(exc.body, dict) else {}
+            if exc.status == 400 and error.get("code") == "json_validate_failed":
+                return Completion(str(error.get("failed_generation") or ""))
+            raise
         try:
             text = data["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as exc:

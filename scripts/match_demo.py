@@ -21,7 +21,7 @@ from app.config import get_settings  # noqa: E402
 from app.db import get_connection  # noqa: E402
 from app.embeddings import get_embedder  # noqa: E402
 from app.llm import get_llm  # noqa: E402
-from app.matching.engine import MatchResult, match_profile  # noqa: E402
+from app.matching.engine import PROMPT_SPECS, PROMPT_VERSION, MatchResult, match_profile  # noqa: E402
 from app.matching.grounding import GroundingStats  # noqa: E402
 from app.migrate import migrate  # noqa: E402
 from app.profile import MinPay, Profile  # noqa: E402
@@ -73,18 +73,23 @@ def _wrap(text: str, indent: str) -> str:
 def print_result(profile: Profile, result: MatchResult, seconds: float) -> None:
     s, g = result.stats, result.stats.grounding
     print("=" * 100)
-    print(f"{profile.name}")
+    print(f"{profile.name}   [{result.prompt_version}]")
     print(f"  query: {result.query_text!r}  ->  searched as {result.searched_as!r}")
     print(f"  retrieved {s.retrieved}, dealbreakers dropped {len(s.dealbreaker_dropped)}, "
+          f"near-duplicates collapsed {len(s.near_duplicates_collapsed)}, "
           f"re-ranked {s.reranked} (cache hits {s.cache_hits}), LLM calls {s.llm_calls} "
           f"({s.llm_failed_batches} failed, {s.llm_missing_jobs} jobs missing from replies), "
-          f"eligible {s.eligible}")
+          f"eligible {s.eligible} ({s.eligible_confident} confident)")
     print(f"  grounding: {g.proposed} reasons proposed, {g.kept} kept ({g.kept_exact} exact, "
           f"{g.kept_fuzzy} fuzzy), dropped {g.dropped_not_found} not found / {g.dropped_too_short} too short"
-          f" / {g.dropped_duplicate} duplicate / {g.dropped_over_limit} over 3; "
-          f"re-asked {g.jobs_reasked} job(s), recovered {g.jobs_recovered}")
+          f" / {g.dropped_duplicate} duplicate / {g.dropped_over_limit} over 3 / {g.dropped_boilerplate}"
+          f" boilerplate / {g.dropped_no_profile_match} no profile item; "
+          f"re-asked {g.jobs_reasked} job(s), recovered {g.jobs_recovered}, "
+          f"skipped {s.reask_skipped_low_fit} (low fit)")
     print(f"  tokens {s.prompt_tokens} in / {s.completion_tokens} out, LLM time {s.llm_latency_ms / 1000:.1f}s, "
           f"wall {seconds:.1f}s, run #{result.run_id}")
+    for d in s.near_duplicates_collapsed:
+        print(f"  = collapsed near-duplicate: {d['title']} (kept {d['kept_title']})")
     for d in s.dealbreaker_dropped:
         print(f"  x dropped by dealbreaker {d['rule']!r}: {d['title']} - {d['company']}")
     if not result.matches:
@@ -93,14 +98,16 @@ def print_result(profile: Profile, result: MatchResult, seconds: float) -> None:
         h = m.hit
         where = h.group_locations or h.location or "?"
         years = f", {h.min_years_exp}+ yrs" if h.min_years_exp is not None else ""
-        print(f"\n  {i}. {h.title} - {h.company}")
+        label = "  [LOW CONFIDENCE: shown because fewer than 3 confident matches]" if m.low_confidence else ""
+        print(f"\n  {i}. {h.title} - {h.company}{label}")
         print(f"     {where}{' (remote)' if h.is_remote else ''} | {h.seniority}{years} | fit {m.fit_score:g}/10"
               f" | retrieval t{h.text_rank or '-'}/v{h.vector_rank or '-'}"
               f"{' | re-asked' if m.reasked else ''}{' | cached' if m.from_cache else ''}")
         if h.url:
             print(f"     {h.url}")
         for r in m.reasons:
-            print(_wrap(f"+ {r.claim}", "     "))
+            via = f"[{r.profile_match}] " if r.profile_match else ""
+            print(_wrap(f"+ {via}{r.claim}", "     "))
             tag = "" if r.match == "exact" else f"  [fuzzy {r.similarity:.2f}]"
             print(_wrap(f'"{r.quote}"{tag}', "         "))
         for c in m.concerns:
@@ -112,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--only", type=int, choices=range(1, len(PROFILES) + 1), help="run one profile (1-based)")
     parser.add_argument("--no-cache", action="store_true", help="ignore and do not write the LLM cache")
+    parser.add_argument("--prompt-version", default=PROMPT_VERSION, choices=sorted(PROMPT_SPECS))
     parser.add_argument("-v", "--verbose", action="store_true", help="log every LLM call")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
@@ -132,7 +140,8 @@ def main(argv: list[str] | None = None) -> int:
     with get_connection(settings.database_url, autocommit=True) as conn:
         for profile in profiles:
             start = time.perf_counter()
-            result = match_profile(conn, embedder, llm, profile, use_cache=not args.no_cache)
+            result = match_profile(conn, embedder, llm, profile, use_cache=not args.no_cache,
+                                   prompt_version=args.prompt_version)
             print_result(profile, result, time.perf_counter() - start)
             total.add(result.stats.grounding)
 
@@ -141,7 +150,8 @@ def main(argv: list[str] | None = None) -> int:
           f"({total.kept / total.proposed:.0%})" if total.proposed else "TOTAL grounding: nothing proposed")
     print(f"  exact {total.kept_exact}, fuzzy {total.kept_fuzzy}, not found {total.dropped_not_found}, "
           f"too short {total.dropped_too_short}, duplicate {total.dropped_duplicate}, "
-          f"over limit {total.dropped_over_limit}; jobs re-asked {total.jobs_reasked}, "
+          f"over limit {total.dropped_over_limit}, boilerplate {total.dropped_boilerplate}, "
+          f"no profile item {total.dropped_no_profile_match}; jobs re-asked {total.jobs_reasked}, "
           f"recovered {total.jobs_recovered}")
     for ex in total.examples_dropped[:5]:
         print(f"  dropped e.g. {ex}")

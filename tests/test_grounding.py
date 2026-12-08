@@ -92,7 +92,7 @@ def test_ground_reasons_keeps_verbatim_drops_and_counts():
     assert kept[0].quote == "Build REST APIs in Python (FastAPI)"  # replaced by the source text
     assert all(r.match == "exact" for r in kept)
     assert (stats.proposed, stats.kept, stats.dropped_not_found, stats.dropped_too_short,
-            stats.dropped_duplicate, stats.dropped_over_limit) == (7, 3, 1, 1, 1, 1)
+            stats.dropped_duplicate, stats.dropped_boilerplate) == (7, 3, 1, 1, 1, 1)  # Location line
     assert stats.as_dict()["kept_rate"] == pytest.approx(3 / 7, abs=1e-3)
     assert any("Go microservices" in e for e in stats.examples_dropped)
 
@@ -108,3 +108,26 @@ def test_stats_accumulate():
 
 def test_normalize_text():
     assert normalize_text("  We’re   HIRING — C++ / C# devs! ") == "were hiring c++ c# devs"
+
+
+@pytest.mark.parametrize(
+    ("line", "boilerplate"),
+    [
+        ("Location: Bengaluru, India", True),
+        ("The below role is for our Bengaluru office.", True),
+        ("Hybrid in Bengaluru with flexible hours", True),
+        ("This role is hybrid", True),
+        ("Work mode: Hybrid", True),
+        ("We offer a hybrid work model with 3 days in office", True),
+        ("Health insurance for you and your family", True),
+        ("We are an equal opportunity employer", True),
+        ("Founded in 2015 and backed by Sequoia", True),
+        ("Build retrieval pipelines, agents, evaluation harnesses, or hybrid patterns", False),
+        ("Experience with hybrid cloud deployments on AWS and GCP", False),
+        ("Own the office-hours rota for on-call", False),
+        ("Build REST APIs in Python", False),
+    ],
+)
+def test_boilerplate_lines(line, boilerplate):
+    from app.matching.grounding import BOILERPLATE
+    assert bool(BOILERPLATE.search(line)) is boilerplate

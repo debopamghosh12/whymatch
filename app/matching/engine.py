@@ -2,12 +2,15 @@
 
   1. profile -> query text + hard filters (Profile.search_filters)
   2. hybrid search, top `candidates` (30)
-  3. drop jobs hitting a keyword dealbreaker
+  3. drop jobs hitting a keyword dealbreaker, and collapse near-identical postings of
+     the same company (e.g. "SDE Intern" and "SDE I" with the same text)
   4. LLM re-rank the first `rerank_n` (20) survivors in batches of `batch_size` (5);
      cached per (profile_hash, job_id, prompt_version)
   5. ground every reason's quote in the description; a job with < 2 grounded reasons
-     is re-asked once on its own
-  6. jobs with >= 2 grounded reasons, by fit_score (then hybrid score) -> top `top_k`
+     is re-asked once on its own (unless its fit is already below LOW_FIT)
+  6. jobs with >= 2 grounded reasons, by fit_score (then hybrid score). Jobs below
+     LOW_FIT are low_confidence and only fill the top `top_k` when fewer than `top_k`
+     confident matches exist.
 
 An LLM failure on a batch drops that batch's jobs from this run (counted), it never
 fails the whole run. A run is recorded in match_runs with its stats.
@@ -15,6 +18,7 @@ fails the whole run. A run is recorded in match_runs with its stats.
 
 from __future__ import annotations
 
+import html
 import logging
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -27,17 +31,31 @@ from app.embeddings.base import Embedder
 from app.llm.base import LLMClient, LLMError
 from app.matching.cache import cache_get, cache_put
 from app.matching.dealbreakers import find_dealbreaker
-from app.matching.grounding import GroundedReason, GroundingStats, JobText, ground_reasons
+from app.matching.grounding import GroundedReason, GroundingStats, JobText, ground_reasons, normalize_text
 from app.matching.schemas import JobAssessment, RerankBatch
 from app.profile import Profile
 from app.retrieval.hybrid import SearchHit, hybrid_search, prepare_query
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "rerank_v1"
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPT_VERSION = "rerank_v2"
 MIN_GROUNDED = 2
+LOW_FIT = 5.0  # fit below this is low confidence
 MAX_JOB_CHARS = 3000  # description text shown to the LLM per job
+NEAR_DUPLICATE_JACCARD = 0.7  # same company, this share of identical lines -> one posting
+
+
+@dataclass(frozen=True)
+class PromptSpec:
+    job_block: str  # "headers" (v1: Title/Company lines) | "attributes" (v2: metadata in the tag)
+    require_profile_match: bool
+
+
+PROMPT_SPECS = {
+    "rerank_v1": PromptSpec(job_block="headers", require_profile_match=False),
+    "rerank_v2": PromptSpec(job_block="attributes", require_profile_match=True),
+}
 
 
 @dataclass
@@ -59,18 +77,23 @@ class Match:
     concerns: list[str]
     from_cache: bool
     reasked: bool
+    low_confidence: bool = False
 
 
 @dataclass
 class MatchStats:
     retrieved: int = 0
     dealbreaker_dropped: list[dict] = field(default_factory=list)
+    near_duplicates_collapsed: list[dict] = field(default_factory=list)
     reranked: int = 0
     cache_hits: int = 0
     llm_calls: int = 0
     llm_failed_batches: int = 0
     llm_missing_jobs: int = 0  # asked about, but absent from the LLM's reply
     eligible: int = 0  # jobs with >= MIN_GROUNDED grounded reasons
+    eligible_confident: int = 0
+    low_confidence_shown: int = 0
+    reask_skipped_low_fit: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
     llm_latency_ms: int = 0
@@ -86,6 +109,7 @@ class MatchStats:
 class MatchResult:
     run_id: int | None
     profile_hash: str
+    prompt_version: str
     query_text: str
     searched_as: str
     model: str
@@ -112,15 +136,33 @@ def trim_description(text: str, max_chars: int = MAX_JOB_CHARS) -> str:
     return "\n".join(lines)
 
 
-def _job_block(c: Candidate) -> str:
+def _level(h: SearchHit) -> str:
+    return h.seniority + (f", asks {h.min_years_exp}+ years" if h.min_years_exp is not None else "")
+
+
+def _where(h: SearchHit) -> str:
+    return (h.group_locations or h.location or "not stated") + (" (remote)" if h.is_remote else "")
+
+
+def _job_block(c: Candidate, style: str) -> str:
     h = c.hit
-    level = h.seniority + (f", asks {h.min_years_exp}+ years" if h.min_years_exp is not None else "")
+    if style == "attributes":
+        def attr(value: str) -> str:
+            return html.escape(value, quote=True)
+
+        return "\n".join([
+            f'<job id="{h.id}" title="{attr(h.title)}" company="{attr(h.company)}" '
+            f'location="{attr(_where(h))}" level="{attr(_level(h))}">',
+            "QUOTABLE JOB TEXT:",
+            trim_description(c.description),
+            "</job>",
+        ])
     return "\n".join([
         f'<job id="{h.id}">',
         f"Title: {h.title}",
         f"Company: {h.company}",
-        f"Location: {h.group_locations or h.location or 'not stated'}" + (" (remote)" if h.is_remote else ""),
-        f"Detected level: {level}",
+        f"Location: {_where(h)}",
+        f"Detected level: {_level(h)}",
         "Job text:",
         trim_description(c.description),
         "</job>",
@@ -128,18 +170,44 @@ def _job_block(c: Candidate) -> str:
 
 
 def build_prompt(profile: Profile, batch: list[Candidate], templates: tuple[Template, Template],
-                 failed_quotes: list[str] | None = None) -> str:
+                 failed_quotes: list[str] | None = None, *, prompt_version: str = PROMPT_VERSION) -> str:
+    spec = PROMPT_SPECS[prompt_version]
     main, retry = templates
     prompt = main.substitute(
         profile=profile.describe(),
         job_count=len(batch),
-        jobs="\n\n".join(_job_block(c) for c in batch),
+        jobs="\n\n".join(_job_block(c, spec.job_block) for c in batch),
         job_ids=", ".join(str(c.id) for c in batch),
     )
     if failed_quotes is not None:
         failed = "\n".join(f'- "{q}"' for q in failed_quotes) or "- (no usable quotes were given)"
         prompt += retry.substitute(failed=failed)
     return prompt
+
+
+def _line_set(text: str) -> set[str]:
+    return {n for n in (normalize_text(line) for line in (text or "").splitlines()) if n}
+
+
+def collapse_near_duplicates(pool: list[Candidate], threshold: float = NEAR_DUPLICATE_JACCARD
+                             ) -> tuple[list[Candidate], list[dict]]:
+    """Same company and >= threshold of their lines identical: keep the better-ranked one."""
+    kept: list[tuple[Candidate, set[str]]] = []
+    dropped: list[dict] = []
+    for c in pool:
+        lines = _line_set(c.description)
+        twin = None
+        for k, k_lines in kept:
+            if k.hit.company.lower() == c.hit.company.lower() and lines and k_lines:
+                if len(lines & k_lines) / len(lines | k_lines) >= threshold:
+                    twin = k
+                    break
+        if twin is None:
+            kept.append((c, lines))
+        else:
+            dropped.append({"job_id": c.id, "title": c.hit.title, "kept_job_id": twin.id,
+                            "kept_title": twin.hit.title})
+    return [c for c, _ in kept], dropped
 
 
 def _load_jobs(conn: psycopg.Connection, ids: list[int]) -> dict[int, tuple[str, str]]:
@@ -164,6 +232,10 @@ def _ask(llm: LLMClient, prompt: str, batch: list[Candidate], stats: MatchStats)
     return got
 
 
+def _is_low(a: JobAssessment) -> bool:
+    return a.fit_score < LOW_FIT or a.low_confidence
+
+
 def match_profile(
     conn: psycopg.Connection,
     embedder: Embedder,
@@ -180,6 +252,9 @@ def match_profile(
 ) -> MatchResult:
     if not conn.autocommit:
         raise ValueError("match_profile needs an autocommit connection (it writes cache rows)")
+    if prompt_version not in PROMPT_SPECS:
+        raise ValueError(f"unknown prompt version {prompt_version!r}; known: {sorted(PROMPT_SPECS)}")
+    spec = PROMPT_SPECS[prompt_version]
     templates = load_prompt(prompt_version)
     stats = MatchStats()
     calls_before = len(getattr(llm, "calls", []))
@@ -192,7 +267,7 @@ def match_profile(
     stats.retrieved = len(hits)
     texts = _load_jobs(conn, [h.id for h in hits])
 
-    # 3. dealbreakers
+    # 3. dealbreakers, near-duplicates
     pool: list[Candidate] = []
     for h in hits:
         description, content_hash = texts.get(h.id, ("", ""))
@@ -203,8 +278,12 @@ def match_profile(
                  "evidence": hit.evidence})
             continue
         pool.append(Candidate(h, description, content_hash))
+    pool, stats.near_duplicates_collapsed = collapse_near_duplicates(pool)
     pool = pool[:rerank_n]
     stats.reranked = len(pool)
+
+    def prompt_for(batch: list[Candidate], failed: list[str] | None = None) -> str:
+        return build_prompt(profile, batch, templates, failed, prompt_version=prompt_version)
 
     # 4. re-rank (cache first)
     assessments: dict[int, JobAssessment] = {}
@@ -216,9 +295,14 @@ def match_profile(
     todo = [c for c in pool if c.id not in cached_ids]
     for i in range(0, len(todo), batch_size):
         batch = todo[i:i + batch_size]
-        assessments.update(_ask(llm, build_prompt(profile, batch, templates), batch, stats))
+        assessments.update(_ask(llm, prompt_for(batch), batch, stats))
 
     # 5. ground, re-ask once when < MIN_GROUNDED
+    def ground(text: JobText, a: JobAssessment) -> list[GroundedReason]:
+        kept, _ = ground_reasons(text, a.reasons, stats.grounding,
+                                 require_profile_match=spec.require_profile_match)
+        return kept
+
     scored: list[Match] = []
     fresh: list[tuple[JobAssessment, str]] = []
     for c in pool:
@@ -226,33 +310,46 @@ def match_profile(
         if a is None:
             continue
         text = JobText(c.description)
-        grounded, _ = ground_reasons(text, a.reasons, stats.grounding)
+        grounded = ground(text, a)
         reasked = False
         if len(grounded) < MIN_GROUNDED and c.id not in cached_ids:
-            reasked = True
-            stats.grounding.jobs_reasked += 1
-            failed = [r.quote for r in a.reasons if not text.check(r.quote).ok]
-            again = _ask(llm, build_prompt(profile, [c], templates, failed_quotes=failed), [c], stats).get(c.id)
-            if again is not None:
-                regrounded, _ = ground_reasons(text, again.reasons, stats.grounding)
-                if len(regrounded) > len(grounded):
-                    grounded, a = regrounded, again
-            if len(grounded) >= MIN_GROUNDED:
-                stats.grounding.jobs_recovered += 1
+            if _is_low(a):
+                stats.reask_skipped_low_fit += 1  # a weak fit is not worth another call
+            else:
+                reasked = True
+                stats.grounding.jobs_reasked += 1
+                kept_quotes = {normalize_text(r.quote) for r in grounded}
+                failed = [r.quote for r in a.reasons
+                          if normalize_text(text.check(r.quote).source or r.quote) not in kept_quotes]
+                again = _ask(llm, prompt_for([c], failed), [c], stats).get(c.id)
+                if again is not None:
+                    regrounded = ground(text, again)
+                    if len(regrounded) > len(grounded):
+                        grounded, a = regrounded, again
+                if len(grounded) >= MIN_GROUNDED:
+                    stats.grounding.jobs_recovered += 1
         if c.id not in cached_ids:
             fresh.append((a, c.content_hash))
         if len(grounded) >= MIN_GROUNDED:
             stats.eligible += 1
+            low = _is_low(a)
+            stats.eligible_confident += not low
             scored.append(Match(c.hit, a.fit_score, grounded, [x.strip() for x in a.concerns if x.strip()],
-                                from_cache=c.id in cached_ids, reasked=reasked))
+                                from_cache=c.id in cached_ids, reasked=reasked, low_confidence=low))
 
     model = getattr(llm, "model_name", "unknown")
     if use_cache and fresh:
         cache_put(conn, phash, prompt_version, model, fresh)
 
-    # 6. rank
+    # 6. rank: confident first; low-confidence only to fill up to top_k
     scored.sort(key=lambda m: (-m.fit_score, -m.hit.score, m.hit.id))
-    matches = scored[:top_k]
+    confident = [m for m in scored if not m.low_confidence]
+    low = [m for m in scored if m.low_confidence]
+    matches = confident[:top_k]
+    if len(matches) < top_k:
+        filler = low[:top_k - len(matches)]
+        stats.low_confidence_shown = len(filler)
+        matches += filler
 
     for call in getattr(llm, "calls", [])[calls_before:]:
         stats.prompt_tokens += call.prompt_tokens or 0
@@ -270,6 +367,7 @@ def match_profile(
     return MatchResult(
         run_id=run_id,
         profile_hash=phash,
+        prompt_version=prompt_version,
         query_text=query,
         searched_as=prepare_query(query, filters).semantic,
         model=model,

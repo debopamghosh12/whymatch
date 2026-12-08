@@ -196,3 +196,31 @@ def test_get_llm_by_provider():
 def test_get_llm_without_key_fails_clearly():
     with pytest.raises(ValueError, match="GEMINI_API_KEY"):
         get_llm(_settings(llm_provider="gemini"))
+
+
+def test_groq_json_validate_failed_goes_through_the_json_retry():
+    replies = iter([
+        httpx.Response(400, json={"error": {"code": "json_validate_failed", "message": "Failed to generate JSON",
+                                            "failed_generation": '{"answer": "seven"'}}),
+        httpx.Response(200, json={"choices": [{"message": {"content": '{"answer": 7}'}}], "usage": {}}),
+    ])
+    llm = GroqClient(model="m", api_key="k", http=_client(lambda r: next(replies)))
+    assert llm.generate_json("q", Out) == Out(answer=7)
+    assert len(llm.calls) == 2
+
+
+def test_other_groq_400_is_an_error():
+    llm = GroqClient(model="m", api_key="k",
+                     http=_client(lambda r: httpx.Response(400, json={"error": {"code": "context_length"}})))
+    with pytest.raises(LLMError, match="400"):
+        llm.generate_json("q", Out)
+
+
+def test_rerank_batch_unwraps_lists():
+    from app.matching.schemas import RerankBatch
+    job = {"job_id": "12", "fit_score": 6, "reasons": [], "concerns": []}
+    assert RerankBatch.model_validate([{"results": [job]}]).results[0].job_id == 12
+    assert RerankBatch.model_validate([job, {**job, "job_id": 13}]).results[1].job_id == 13
+    assert RerankBatch.model_validate({"results": [job]}).results[0].low_confidence is False
+    double = RerankBatch.model_validate({"results": [{"results": [job, {**job, "job_id": 14}]}]})
+    assert [r.job_id for r in double.results] == [12, 14]

@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from app.llm.base import LLMError
+from app.llm.base import LLMError, LLMHTTPError
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,11 @@ def post_json(
             continue
         if resp.is_error:
             # never echo request headers: they carry the API key
-            raise LLMError(f"HTTP {resp.status_code}: {resp.text[:300]}")
+            try:
+                body = resp.json()
+            except ValueError:
+                body = resp.text
+            raise LLMHTTPError(resp.status_code, body, f"HTTP {resp.status_code}: {resp.text[:300]}")
         try:
             return resp.json()
         except ValueError as exc:

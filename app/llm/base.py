@@ -33,6 +33,15 @@ class LLMError(Exception):
     """The provider call failed (HTTP error, timeout, empty reply)."""
 
 
+class LLMHTTPError(LLMError):
+    """The provider answered with an HTTP error."""
+
+    def __init__(self, status: int, body: object, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+        self.body = body
+
+
 class LLMOutputError(LLMError):
     """The reply was not valid JSON for the schema, even after the retry."""
 

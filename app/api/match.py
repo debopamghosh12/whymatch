@@ -14,10 +14,12 @@ from app.api.search import get_search_embedder
 from app.db import get_connection
 from app.embeddings import Embedder
 from app.llm import LLMClient, get_llm
-from app.matching.engine import PROMPT_VERSION, match_profile
+from app.matching.engine import match_profile
 from app.profile import Profile
 
 router = APIRouter()
+
+LOW_CONFIDENCE_LABEL = "low confidence: shown because fewer than 3 confident matches"
 
 
 class MatchReason(BaseModel):
@@ -25,6 +27,7 @@ class MatchReason(BaseModel):
     quote: str
     match: str  # exact | fuzzy
     similarity: float
+    profile_match: str | None  # the profile item this reason uses (rerank_v2+)
 
 
 class MatchedJob(BaseModel):
@@ -48,6 +51,8 @@ class MatchedJob(BaseModel):
     concerns: list[str]
     from_cache: bool
     reasked: bool
+    low_confidence: bool
+    label: str  # "match" | "low confidence: shown because fewer than 3 confident matches"
 
 
 class MatchResponse(BaseModel):
@@ -89,7 +94,7 @@ def match(
     return MatchResponse(
         run_id=result.run_id,
         profile_hash=result.profile_hash,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=result.prompt_version,
         model=result.model,
         query=result.query_text,
         searched_as=result.searched_as,
@@ -101,11 +106,14 @@ def match(
                     "text_rank", "vector_rank")},
                 fit_score=m.fit_score,
                 retrieval_score=m.hit.score,
-                reasons=[MatchReason(claim=r.claim, quote=r.quote, match=r.match, similarity=r.similarity)
+                reasons=[MatchReason(claim=r.claim, quote=r.quote, match=r.match, similarity=r.similarity,
+                                     profile_match=r.profile_match)
                          for r in m.reasons],
                 concerns=m.concerns,
                 from_cache=m.from_cache,
                 reasked=m.reasked,
+                low_confidence=m.low_confidence,
+                label=LOW_CONFIDENCE_LABEL if m.low_confidence else "match",
             )
             for m in result.matches
         ],

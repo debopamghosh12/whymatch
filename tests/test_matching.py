@@ -20,7 +20,8 @@ from app.profile import Profile
 from tests.fakes.fake_source import FakeJobSource, make_posting
 
 
-JOB_TAG = re.compile(r'<job id="\d+">')
+JOB_TAG = re.compile(r'<job id="\d+"')
+JOB_TAG_ID = re.compile(r'<job id="(\d+)"')
 
 
 def _jd(topic: str, extra: str = "") -> str:
@@ -50,13 +51,16 @@ PROFILE = Profile(
 )
 
 GOOD = [
-    {"claim": "Python and FastAPI match the candidate", "quote": "Python and FastAPI"},  # 3 words: the minimum
-    {"claim": "Owns a Postgres data model", "quote": "data model in PostgreSQL end to end"},
-    {"claim": "Fundamentals matter", "quote": "Strong fundamentals in data structures and algorithms"},
+    {"profile_match": "skill: FastAPI", "claim": "Python and FastAPI match the candidate",
+     "quote": "Python and FastAPI"},  # 3 words: the minimum
+    {"profile_match": "skill: PostgreSQL", "claim": "Owns a Postgres data model",
+     "quote": "data model in PostgreSQL end to end"},
+    {"profile_match": "target role: backend engineer", "claim": "Fundamentals matter",
+     "quote": "Strong fundamentals in data structures and algorithms"},
 ]
 BAD = [
-    {"claim": "Invented", "quote": "You will lead a team of twenty engineers"},
-    {"claim": "Also invented", "quote": "Equity and unlimited paid leave for everyone"},
+    {"profile_match": "skill: Python", "claim": "Invented", "quote": "You will lead a team of twenty engineers"},
+    {"profile_match": "skill: SQL", "claim": "Also invented", "quote": "Equity and unlimited paid leave for everyone"},
 ]
 
 
@@ -77,7 +81,7 @@ def responder(scores: dict[int, float], bad_first: set[int] = frozenset(), bad_a
     def respond(prompt: str) -> dict:
         retry = "second attempt" in prompt
         results = []
-        for job_id in map(int, re.findall(r'<job id="(\d+)">', prompt)):
+        for job_id in map(int, JOB_TAG_ID.findall(prompt)):
             bad = job_id in bad_always or (job_id in bad_first and not retry)
             results.append({"job_id": job_id, "fit_score": scores.get(job_id, 5),
                             "reasons": BAD if bad else GOOD, "concerns": ["Pay not stated"]})
@@ -93,8 +97,10 @@ def test_prompt_contains_rules_profile_and_job_text():
                     None, None, 0.0, 0.03, 1, 1)
     from app.matching.engine import Candidate
     prompt = build_prompt(PROFILE, [Candidate(hit, "line one\n\nline two", "h")], templates)
-    assert "VERBATIM" in prompt and "ONE line" in prompt
-    assert '<job id="7">' in prompt and "line one\nline two" in prompt
+    assert "VERBATIM" in prompt and "ONE line" in prompt and "profile_match" in prompt
+    assert '<job id="7" title="Backend Engineer" company="Acme" location="Bengaluru" level="entry, asks 0+ years">' \
+        in prompt
+    assert "QUOTABLE JOB TEXT:\nline one\nline two" in prompt and "Title: Backend Engineer" not in prompt
     assert "Skills: Python, FastAPI, PostgreSQL" in prompt
     assert "second attempt" not in prompt
     again = build_prompt(PROFILE, [Candidate(hit, "x", "h")], templates, failed_quotes=["made up"])
@@ -253,7 +259,106 @@ def test_match_endpoint(db, fresh_db):
     m = out["matches"][0]
     assert m["fit_score"] == 9 and len(m["reasons"]) == 3 and m["reasons"][0]["match"] == "exact"
     assert m["concerns"] == ["Pay not stated"]
-    assert out["stats"]["grounding"]["kept"] == 12 and out["prompt_version"] == "rerank_v1"
+    assert m["low_confidence"] is False and m["label"] == "match"
+    assert m["reasons"][0]["profile_match"] == "skill: FastAPI"
+    assert out["stats"]["grounding"]["kept"] == 12 and out["prompt_version"] == "rerank_v2"
     assert out["min_pay_enforced"] is False and out["run_id"]
 
     assert TestClient(app).post("/match", json={"target_roles": []}).status_code == 422
+
+
+def test_v1_prompt_keeps_header_lines():
+    from app.matching.engine import Candidate
+    from app.retrieval.hybrid import SearchHit
+    hit = SearchHit(7, 'Dev "X"', "Acme", "Pune", None, "IN", True, "mid", None, "engineering",
+                    None, None, 0.0, 0.03, 1, 1)
+    v1 = build_prompt(PROFILE, [Candidate(hit, "text", "h")], load_prompt("rerank_v1"), prompt_version="rerank_v1")
+    assert '<job id="7">' in v1 and 'Title: Dev "X"' in v1 and "Location: Pune (remote)" in v1
+    v2 = build_prompt(PROFILE, [Candidate(hit, "text", "h")], load_prompt("rerank_v2"))
+    assert 'title="Dev &quot;X&quot;"' in v2  # attribute values are escaped
+
+
+def test_near_duplicates_collapsed_within_company_only():
+    from app.matching.engine import Candidate, collapse_near_duplicates
+    from app.retrieval.hybrid import SearchHit
+
+    def cand(i, company, text):
+        return Candidate(SearchHit(i, f"Job {i}", company, None, None, "IN", False, "entry", None, "engineering",
+                                   None, None, 0.0, 0.03, i, i), text, f"h{i}")
+
+    shared = "\n".join(f"shared requirement line {n}" for n in range(8))
+    pool = [cand(1, "Hevo", shared + "\nintern line"), cand(2, "hevo", shared + "\nsde one line"),
+            cand(3, "Other", shared), cand(4, "Hevo", "completely different role\nwith other duties")]
+    kept, dropped = collapse_near_duplicates(pool)
+    assert [c.id for c in kept] == [1, 3, 4]
+    assert dropped == [{"job_id": 2, "title": "Job 2", "kept_job_id": 1, "kept_title": "Job 1"}]
+
+
+@pytest.mark.db
+def test_v2_drops_reasons_without_profile_match_v1_keeps_them(db):
+    conn, ids = db
+    no_item = [{k: v for k, v in r.items() if k != "profile_match"} for r in GOOD]
+
+    def respond(prompt):
+        return {"results": [{"job_id": int(j), "fit_score": 7, "reasons": no_item, "concerns": []}
+                            for j in JOB_TAG_ID.findall(prompt)]}
+
+    v2 = match_profile(conn, FakeEmbedder(), FakeLLM(responder=respond), PROFILE, use_cache=False)
+    assert v2.matches == [] and v2.stats.grounding.dropped_no_profile_match > 0
+    v1 = match_profile(conn, FakeEmbedder(), FakeLLM(responder=respond), PROFILE, use_cache=False,
+                       prompt_version="rerank_v1")
+    assert len(v1.matches) == 3 and v1.prompt_version == "rerank_v1"
+
+
+@pytest.mark.db
+def test_boilerplate_quotes_are_dropped(db):
+    conn, ids = db
+    boiler = [{"profile_match": "location: IN", "claim": "In Bengaluru",
+               "quote": "Hybrid in Bengaluru with flexible hours and a learning budget"}] + GOOD[:1]
+    llm = FakeLLM(responder=lambda p: {"results": [
+        {"job_id": int(j), "fit_score": 7, "reasons": boiler, "concerns": []} for j in JOB_TAG_ID.findall(p)]})
+    result = match_profile(conn, FakeEmbedder(), llm, PROFILE, use_cache=False)
+    g = result.stats.grounding
+    assert g.dropped_boilerplate >= 4 and result.matches == []  # 1 grounded reason each, even after re-ask
+
+
+@pytest.mark.db
+def test_low_confidence_only_fills_when_needed(db):
+    conn, ids = db
+    scores = {ids["pay"]: 8, ids["ord"]: 4, ids["srch"]: 3, ids["risk"]: 2}
+    result = match_profile(conn, FakeEmbedder(), FakeLLM(responder=responder(scores)), PROFILE)
+    assert [(m.hit.id, m.low_confidence) for m in result.matches] == [
+        (ids["pay"], False), (ids["ord"], True), (ids["srch"], True)]
+    assert result.stats.low_confidence_shown == 2 and result.stats.eligible_confident == 1
+
+    scores = {ids["pay"]: 8, ids["ord"]: 7, ids["srch"]: 6, ids["risk"]: 9.5}
+    llm = FakeLLM(responder=lambda p: {"results": [
+        {**r, "low_confidence": r["job_id"] == ids["risk"]} for r in responder(scores)(p)["results"]]})
+    result = match_profile(conn, FakeEmbedder(), llm, PROFILE.model_copy(update={"notes": "x"}))
+    assert ids["risk"] not in [m.hit.id for m in result.matches]  # model flagged it low: not needed
+    assert result.stats.low_confidence_shown == 0
+
+
+@pytest.mark.db
+def test_low_fit_job_is_not_reasked(db):
+    conn, ids = db
+    llm = FakeLLM(responder=responder({ids["ord"]: 3}, bad_always={ids["ord"]}))
+    result = match_profile(conn, FakeEmbedder(), llm, PROFILE, use_cache=False)
+    assert result.stats.reask_skipped_low_fit == 1 and result.stats.grounding.jobs_reasked == 0
+    assert not any("second attempt" in p for p in llm.prompts)
+
+
+@pytest.mark.db
+def test_reply_wrapped_in_a_list_is_accepted(db):
+    conn, ids = db
+    good = responder({})
+    llm = FakeLLM(responder=lambda p: [good(p)])
+    result = match_profile(conn, FakeEmbedder(), llm, PROFILE, use_cache=False)
+    assert result.stats.llm_failed_batches == 0 and len(result.matches) == 3
+    assert not any("could not be used" in p for p in llm.prompts)
+
+
+def test_unknown_prompt_version_rejected(fresh_db):
+    migrate(fresh_db)
+    with get_connection(fresh_db, autocommit=True) as conn, pytest.raises(ValueError, match="prompt version"):
+        match_profile(conn, FakeEmbedder(), FakeLLM(), PROFILE, prompt_version="rerank_v9")

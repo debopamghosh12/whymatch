@@ -7,7 +7,10 @@ FUZZY_MIN similar ("fuzzy", for a dropped comma or a typo). The kept reason's
 quote is replaced by the source text itself, so what we show is verbatim.
 
 Rejected: quotes not found, shorter than MIN_QUOTE_WORDS (too thin to be
-evidence), and repeats of a quote already used for the same job.
+evidence), repeats of a quote already used for the same job, and quotes of
+boilerplate that says nothing about the work: location/office/work-mode lines,
+benefits and perks, company background, equal-opportunity text (BOILERPLATE).
+With require_profile_match (rerank_v2+), a reason must name the profile item it uses.
 """
 
 from __future__ import annotations
@@ -19,6 +22,29 @@ from difflib import SequenceMatcher
 
 FUZZY_MIN = 0.9
 MIN_QUOTE_WORDS = 3
+
+# Lines that are true but are not evidence of fit (they belong in concerns, if anywhere).
+BOILERPLATE = re.compile(
+    r"|".join([
+        # location / office / work mode
+        r"^\s*(job |work |office )?location\b", r"\boffice\b(?!-)", r"\bon-?site\b", r"\bin-office\b",
+        # "hybrid" only as a work mode, not "hybrid patterns" / "hybrid cloud"
+        r"^\W*hybrid\b", r"\bhybrid (role|work|working|mode|model|set-?up|position|schedule|arrangement|in|from)\b",
+        r"\b(is|a|this|be) hybrid\b", r"\bhybrid\W*$", r"\bwork from (home|office|anywhere)\b", r"\brelocat", r"\bbased (in|out of)\b",
+        # benefits / perks / pay
+        r"\bbenefits?\b", r"\binsurance\b", r"\bpaid (time off|leave)\b", r"\bpto\b",
+        r"\b(parental|maternity|paternity) leave\b", r"\bwellness\b", r"\bperks?\b", r"\b401\(?k",
+        r"\besops?\b", r"\bstock options?\b", r"\bcompetitive (salary|pay|compensation)",
+        r"\blearning budget\b", r"\bfree (lunch|meals|food)\b",
+        # company background
+        r"\bfounded (in|by)\b", r"\bbacked by\b", r"\bheadquartered\b", r"\bseries [a-e]\b",
+        r"\bis a leading\b", r"\bour mission\b", r"\bunicorn\b", r"\btrusted by\b",
+        # equal opportunity
+        r"\bequal (employment )?opportunit", r"\bwithout regard to\b", r"\bregardless of\b",
+        r"\bdiscriminat", r"\baffirmative action\b", r"\breasonable accommodation",
+    ]),
+    re.I,
+)
 
 _TRANSLATE = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"',
                             "–": "-", "—": "-", "−": "-", " ": " "})
@@ -111,6 +137,8 @@ class GroundingStats:
     dropped_too_short: int = 0
     dropped_duplicate: int = 0
     dropped_over_limit: int = 0  # grounded, but beyond the 3 reasons we show
+    dropped_boilerplate: int = 0  # found, but a location/benefits/company/EEO line
+    dropped_no_profile_match: int = 0  # rerank_v2+: reason names no profile item
     jobs_reasked: int = 0
     jobs_recovered: int = 0  # re-ask brought the job to >= 2 grounded reasons
     examples_dropped: list[str] = field(default_factory=list)
@@ -122,11 +150,12 @@ class GroundingStats:
     @property
     def dropped(self) -> int:
         return (self.dropped_not_found + self.dropped_too_short + self.dropped_duplicate
-                + self.dropped_over_limit)
+                + self.dropped_over_limit + self.dropped_boilerplate + self.dropped_no_profile_match)
 
     def add(self, other: GroundingStats) -> None:
         for name in ("proposed", "kept_exact", "kept_fuzzy", "dropped_not_found", "dropped_too_short",
-                     "dropped_duplicate", "dropped_over_limit", "jobs_reasked", "jobs_recovered"):
+                     "dropped_duplicate", "dropped_over_limit", "dropped_boilerplate",
+                     "dropped_no_profile_match", "jobs_reasked", "jobs_recovered"):
             setattr(self, name, getattr(self, name) + getattr(other, name))
         self.examples_dropped = (self.examples_dropped + other.examples_dropped)[:10]
 
@@ -136,6 +165,8 @@ class GroundingStats:
             "kept_fuzzy": self.kept_fuzzy, "dropped": self.dropped,
             "dropped_not_found": self.dropped_not_found, "dropped_too_short": self.dropped_too_short,
             "dropped_duplicate": self.dropped_duplicate, "dropped_over_limit": self.dropped_over_limit,
+            "dropped_boilerplate": self.dropped_boilerplate,
+            "dropped_no_profile_match": self.dropped_no_profile_match,
             "jobs_reasked": self.jobs_reasked, "jobs_recovered": self.jobs_recovered,
             "kept_rate": round(self.kept / self.proposed, 3) if self.proposed else None,
             "examples_dropped": self.examples_dropped,
@@ -148,13 +179,14 @@ class GroundedReason:
     quote: str  # verbatim from the description
     match: str  # "exact" | "fuzzy"
     similarity: float
+    profile_match: str | None = None
 
 
 MAX_REASONS = 3
 
 
-def ground_reasons(description: str | JobText, reasons, stats: GroundingStats | None = None
-                   ) -> tuple[list[GroundedReason], GroundingStats]:
+def ground_reasons(description: str | JobText, reasons, stats: GroundingStats | None = None, *,
+                   require_profile_match: bool = False) -> tuple[list[GroundedReason], GroundingStats]:
     """Keep reasons whose quote is in the description (at most MAX_REASONS)."""
     text = description if isinstance(description, JobText) else JobText(description)
     stats = stats if stats is not None else GroundingStats()
@@ -162,6 +194,10 @@ def ground_reasons(description: str | JobText, reasons, stats: GroundingStats | 
     seen: set[str] = set()
     for reason in reasons:
         stats.proposed += 1
+        profile_match = (getattr(reason, "profile_match", None) or "").strip() or None
+        if require_profile_match and not profile_match:
+            stats.dropped_no_profile_match += 1
+            continue
         check = text.check(reason.quote)
         if not check.ok:
             if check.method == "too_short":
@@ -169,6 +205,10 @@ def ground_reasons(description: str | JobText, reasons, stats: GroundingStats | 
             else:
                 stats.dropped_not_found += 1
             stats.examples_dropped = (stats.examples_dropped + [f"{check.method}: {reason.quote[:120]}"])[:10]
+            continue
+        if BOILERPLATE.search(check.source or ""):
+            stats.dropped_boilerplate += 1
+            stats.examples_dropped = (stats.examples_dropped + [f"boilerplate: {check.source[:120]}"])[:10]
             continue
         key = normalize_text(check.source or "")
         if key in seen:
@@ -183,5 +223,5 @@ def ground_reasons(description: str | JobText, reasons, stats: GroundingStats | 
         else:
             stats.kept_fuzzy += 1
         kept.append(GroundedReason(reason.claim.strip(), check.source or reason.quote, check.method,
-                                   check.similarity))
+                                   check.similarity, profile_match))
     return kept, stats
