@@ -19,6 +19,7 @@ import psycopg
 from app.ingest.geo import infer_country
 from app.ingest.ghost import score_ghost
 from app.ingest.listings import Link, ListingRow, link_listings
+from app.ingest.seniority import classify
 from app.ingest.normalize import JobPosting
 from app.ingest.sources.base import JobSource
 
@@ -238,6 +239,7 @@ class DerivedStats:
     new_grouped: int = 0
     ghost_flagged: int = 0
     ghost_rescored: int = 0
+    seniority_updated: int = 0
 
 
 def refresh_derived(conn: psycopg.Connection, *, now: datetime | None = None) -> DerivedStats:
@@ -246,6 +248,7 @@ def refresh_derived(conn: psycopg.Connection, *, now: datetime | None = None) ->
     Runs at the end of every ingest; also used by scripts/backfill.py.
     """
     stats = DerivedStats()
+    stats.seniority_updated = _classify_seniority(conn)
     stats.new_reposts, stats.new_grouped = _link_listings(conn)
     stats.ghost_flagged, stats.ghost_rescored = _score_ghosts(conn, now or datetime.now(UTC))
     return stats
@@ -258,6 +261,20 @@ def backfill_countries(conn: psycopg.Connection) -> int:
     if updates:
         with conn.transaction(), conn.cursor() as cur:
             cur.executemany("UPDATE jobs SET country = %s WHERE id = %s", updates)
+    return len(updates)
+
+
+def _classify_seniority(conn: psycopg.Connection) -> int:
+    """(Re)derive seniority/min_years_exp for every row; cheap, and picks up rule changes."""
+    rows = conn.execute("SELECT id, title, description, seniority, min_years_exp FROM jobs").fetchall()
+    updates = []
+    for job_id, title, description, old_level, old_years in rows:
+        level, years = classify(title, description)
+        if (level, years) != (old_level, old_years):
+            updates.append((level, years, job_id))
+    if updates:
+        with conn.transaction(), conn.cursor() as cur:
+            cur.executemany("UPDATE jobs SET seniority = %s, min_years_exp = %s WHERE id = %s", updates)
     return len(updates)
 
 
