@@ -40,12 +40,17 @@ INSERT INTO jobs (source, board, source_job_id, {", ".join(_TRACKED)})
 VALUES (%(source)s, %(board)s, %(source_job_id)s, {", ".join(f"%({c})s" for c in _TRACKED)})
 """
 
-# RHS expressions see the OLD row, so the embedding is kept only if content is unchanged.
+# RHS expressions see the OLD row. The embedding (built from title, company,
+# location and description; see app/embeddings/job_text.py) is kept only if none
+# of those changed. company/title/description are covered by content_hash.
+_KEEP_EMBEDDING = "content_hash = %(content_hash)s AND location IS NOT DISTINCT FROM %(location)s"
 _UPDATE = f"""
 UPDATE jobs SET
     board = %(board)s,
+    embedding       = CASE WHEN {_KEEP_EMBEDDING} THEN embedding END,
+    embedding_model = CASE WHEN {_KEEP_EMBEDDING} THEN embedding_model END,
+    embedded_at     = CASE WHEN {_KEEP_EMBEDDING} THEN embedded_at END,
     {", ".join(f"{c} = %({c})s" for c in _TRACKED if c != "content_hash")},
-    embedding = CASE WHEN content_hash = %(content_hash)s THEN embedding END,
     content_hash = %(content_hash)s,
     is_active = TRUE,
     last_seen_at = now()

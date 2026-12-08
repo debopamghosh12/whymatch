@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embed_backend: Literal["local", "fake"] = "local"
 
     llm_provider: Literal["gemini", "groq", "fake"] = "fake"
     gemini_api_key: SecretStr | None = None

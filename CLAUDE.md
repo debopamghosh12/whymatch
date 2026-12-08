@@ -71,5 +71,16 @@ Ingestion (`app/ingest/`): boards are listed in `config/companies.txt`
 (`greenhouse:<token>`, `lever:<company>`, `ashby:<org>`). Ghost weights and thresholds
 live only in `app/ingest/ghost.py`; repost/multi-location windows only in
 `app/ingest/listings.py`; country rules in `app/ingest/geo.py`.
-`python scripts/backfill.py` recomputes country/groups/reposts/ghost scores without fetching. Source tests use saved JSON in `tests/fixtures/`
+`python scripts/backfill.py` recomputes country/groups/reposts/ghost scores without fetching.
+
+Embeddings (`app/embeddings/`): `Embedder` protocol; `LocalEmbedder` (bge-small, lazy,
+query prefix on queries only) or `FakeEmbedder`, chosen by `EMBED_BACKEND`. The embedded
+text is `job_text()` in `app/embeddings/job_text.py`; bump `JOB_TEXT_VERSION` when it
+changes (stored in `jobs.embedding_model`, so everything re-embeds).
+
+```bash
+python scripts/embed.py              # embed pending jobs (also runs after ingest.py unless --skip-embed)
+python scripts/search.py "query"     # sanity-check semantic search
+pytest --runslow -m slow             # real-model test (downloads bge-small once)
+``` Source tests use saved JSON in `tests/fixtures/`
 via `httpx.MockTransport`; pipeline tests use `tests/fakes/fake_source.py`.

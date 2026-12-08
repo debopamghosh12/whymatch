@@ -20,7 +20,9 @@ from app.ingest.sources import (  # noqa: E402
     load_boards,
     make_client,
 )
+from app.embeddings import get_embedder  # noqa: E402
 from app.migrate import migrate  # noqa: E402
+from scripts.embed import run_embed  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit-boards", type=int, metavar="N", help="only the first N boards")
     parser.add_argument("--boards-file", type=Path, default=DEFAULT_BOARDS_FILE)
     parser.add_argument("--delay", type=float, default=1.0, help="seconds between boards (default 1)")
+    parser.add_argument("--skip-embed", action="store_true", help="don't embed new/changed jobs afterwards")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
@@ -81,6 +84,13 @@ def main(argv: list[str] | None = None) -> int:
         print("\nerrors:")
         for err in summary.errors:
             print(f"  - {err}")
+
+    if not args.skip_embed:
+        print("\nembedding new/changed jobs...")
+        stats = run_embed(dsn, get_embedder())
+        with get_connection(dsn, autocommit=True) as conn:
+            conn.execute("UPDATE ingest_runs SET embedded = %s WHERE id = %s",
+                         (stats.embedded, summary.run_id))
     return 0 if summary.boards_ok else 1
 
 

@@ -31,9 +31,11 @@ services:
     volumes:
       - ./app:/code/app
       - ./migrations:/code/migrations:ro
+      - hf_models:/models  # embedding model cache, survives rebuilds
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   pgdata:
+  hf_models:
