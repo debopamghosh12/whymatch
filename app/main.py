@@ -1,12 +1,25 @@
 import logging
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 
 from app import db
+from app.config import get_settings
+from app.migrate import migrate as run_migrations
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    if settings.run_migrations_on_startup:
+        # Fail startup rather than serve against an outdated schema.
+        applied = run_migrations(settings.database_url)
+        logger.info("startup migrations applied: %s", applied or "none")
+    yield
 
 
 def get_db_ping() -> Callable[[], None]:
@@ -15,7 +28,7 @@ def get_db_ping() -> Callable[[], None]:
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="WhyMatch")
+    app = FastAPI(title="WhyMatch", lifespan=lifespan)
 
     @app.get("/health")
     def health(ping: Callable[[], None] = Depends(get_db_ping)) -> JSONResponse:

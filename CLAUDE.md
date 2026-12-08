@@ -47,13 +47,16 @@ A job matching engine that explains every match.
 
 ## Commands
 
-Layout: `app/` (FastAPI app, config, db), `db/schema.sql` (runs on first DB init only),
+Layout: `app/` (FastAPI app, config, db, migrate), `migrations/` (schema), `scripts/`,
 `tests/`. Runtime deps in `requirements.txt`, test deps in `requirements-dev.txt`.
+
+Schema changes: add a new `migrations/NNN_name.sql` (next number, idempotent,
+`IF NOT EXISTS` everywhere). Never edit an applied migration: the runner checksums
+them and refuses to run. `db/schema.sql` only creates the extension on first DB init.
 
 ```bash
 docker compose up -d --build     # db (pgvector) + api on :8000
 pytest -m "not db"               # offline tests
 pytest -m db                     # tests that need the Compose DB
+python scripts/migrate.py        # apply pending migrations (uses DATABASE_URL)
 ```
-
-Changing `db/schema.sql` requires `docker compose down -v` (wipes data) to re-run it.

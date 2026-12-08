@@ -9,7 +9,8 @@ services:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # Runs only on first init (empty pgdata volume).
+      # Runs only on first init (empty pgdata volume): extension only.
+      # Tables live in migrations/ (python -m app.migrate).
       - ./db/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -29,6 +30,7 @@ services:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./app:/code/app
+      - ./migrations:/code/migrations:ro
     depends_on:
       db:
         condition: service_healthy

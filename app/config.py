@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str
+    run_migrations_on_startup: bool = False
     log_level: str = "INFO"
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"

@@ -1,9 +1,6 @@
-import psycopg
 import pytest
-from pydantic import ValidationError
 
 from app import db
-from app.config import Settings
 
 
 class FakeConn:
@@ -69,16 +66,7 @@ def test_ping_runs_select_1(fake_connect, monkeypatch):
 
 
 @pytest.mark.db
-def test_real_db_roundtrips_vector():
-    try:
-        dsn = Settings().database_url
-    except ValidationError:
-        pytest.skip("DATABASE_URL not set")
-    try:
-        psycopg.connect(dsn, connect_timeout=2).close()
-    except psycopg.OperationalError:
-        pytest.skip("compose Postgres not reachable")
-
-    with db.get_connection(dsn) as conn:
+def test_real_db_roundtrips_vector(db_dsn):
+    with db.get_connection(db_dsn) as conn:
         row = conn.execute("SELECT '[1,2,3]'::vector").fetchone()
     assert list(row[0]) == [1.0, 2.0, 3.0]
