@@ -28,7 +28,14 @@ class Settings(BaseSettings):
     llm_model_rerank: str | None = None
     llm_model_agent: str | None = None
     llm_model_resume: str | None = None
-    rerank_n: int = 12  # jobs the LLM re-ranks per match run
+    rerank_n: int = 12  # jobs the LLM re-ranks per match run (demo, API)
+    rerank_n_nightly: int = 16  # worker, nightly requests: no one is waiting, go deeper
+    rerank_n_on_demand: int = 12  # worker, /matches: the user is waiting
+    llm_rerank_temperature: float = 0.0  # re-ranking should be repeatable
+    llm_seed: int | None = 42  # sent where the provider supports it (Groq); None: not sent
+    # tried in order when the re-rank model's daily quota is used up: "model" (same provider),
+    # "provider:model", or a provider name (its default model); entries without an API key are skipped
+    llm_rerank_fallback_models: str = "groq:openai/gpt-oss-120b,gemini"
     rerank_batch_size: int = 5
     llm_timeout_s: float = 60.0
     llm_rpm: int | None = None  # requests/minute; None: the provider's free-tier default

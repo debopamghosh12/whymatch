@@ -19,6 +19,7 @@ class FakeLLM(BaseLLM):
     """
 
     model: str = "fake-llm"
+    provider: str = "fake"
     responder: Callable[[str], str | dict[str, Any]] | None = None
     script: list[str | dict[str, Any]] = field(default_factory=list)
     prompts: list[str] = field(default_factory=list)

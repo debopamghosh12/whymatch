@@ -11,7 +11,8 @@ from app.llm.http import post_json
 from app.llm.schema import NotStrictCompatible, strict_json_schema
 
 # llama-3.3-70b-versatile was retired; gpt-oss-120b supports JSON mode, 131k context
-DEFAULT_MODEL = "openai/gpt-oss-120b"
+DEFAULT_MODEL = "openai/gpt-oss-120b"  # agent and resume extraction
+STEP_DEFAULT_MODELS = {"rerank": "openai/gpt-oss-20b"}  # strict schema, ~3x faster, own daily quota
 URL = "https://api.groq.com/openai/v1/chat/completions"
 FREE_TIER_RPM = 30
 FREE_TIER_TPM = 8_000  # x-ratelimit-limit-tokens for gpt-oss-120b, gpt-oss-20b, qwen3.8-27b (free tier)
@@ -24,7 +25,9 @@ STRICT_SCHEMA_MODELS = ("openai/gpt-oss-20b", "openai/gpt-oss-120b")
 class GroqClient(BaseLLM):
     api_key: str = field(default="", repr=False)
     http: httpx.Client = field(default_factory=lambda: httpx.Client(timeout=60.0), repr=False)
+    provider: str = "groq"
     temperature: float = 0.2
+    seed: int | None = None  # Groq: best-effort deterministic sampling
     reasoning_effort: str | None = "low"  # gpt-oss only: less hidden reasoning, fewer tokens
 
     structured_outputs: bool = True  # strict json_schema where the model supports it
@@ -42,6 +45,7 @@ class GroqClient(BaseLLM):
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": self.temperature,
+            **({"seed": self.seed} if self.seed is not None else {}),
             "response_format": response_format,
         }
         if self.reasoning_effort and self.model.startswith("openai/gpt-oss"):

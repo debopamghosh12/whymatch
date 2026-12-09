@@ -20,6 +20,7 @@ from typing import Protocol, TypeVar, runtime_checkable
 from pydantic import BaseModel, ValidationError
 
 from app.llm.ratelimit import RateLimiter
+from app.llm.usage import current_user
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,19 @@ class LLMHTTPError(LLMError):
         self.body = body
 
 
+class LLMQuotaExhausted(LLMHTTPError):
+    """The provider's daily quota for this model is used up (e.g. Groq tokens/requests per day).
+
+    Not worth retrying in this run: the caller moves to another model (FallbackLLM) or stops.
+    `retry_after_s` is the provider's hint when it gives one."""
+
+    def __init__(self, status: int, body: object, message: str, *, retry_after_s: float | None = None,
+                 model: str | None = None) -> None:
+        super().__init__(status, body, message)
+        self.retry_after_s = retry_after_s
+        self.model = model
+
+
 class LLMOutputError(LLMError):
     """The reply was not valid JSON for the schema, even after the retry."""
 
@@ -64,6 +78,10 @@ class CallRecord:
     latency_ms: int
     ok: bool
     structured: bool = False
+    provider: str = ""
+    step: str | None = None
+    user_id: int | None = None
+    error_kind: str | None = None  # quota | http | output | transport (None when ok)
 
 
 @runtime_checkable
@@ -89,6 +107,9 @@ class BaseLLM:
     limiter: RateLimiter | None = None
     reserve_output_tokens: int = 1500  # added to the prompt estimate for tokens/minute limits
     calls: list[CallRecord] = field(default_factory=list)
+    step: str | None = None  # rerank | agent | resume (for usage logs)
+    recorder: Callable[[CallRecord], None] | None = field(default=None, repr=False)  # e.g. llm_calls table
+    provider: str = "unknown"
     clock: Callable[[], float] = field(default=time.monotonic, repr=False)
 
     @property
@@ -99,16 +120,33 @@ class BaseLLM:
         raise NotImplementedError
 
     def _call(self, prompt: str, schema: type[BaseModel] | None = None) -> Completion:
+        if self.limiter is not None and self.limiter.quota_blocked():
+            # known exhausted (this process saw the 429): don't spend a request finding out again
+            raise LLMQuotaExhausted(429, None, f"daily quota exhausted for {self.model} (remembered)",
+                                    retry_after_s=self.limiter.quota_blocked_for(), model=self.model)
         ticket = None
         if self.limiter is not None:
             ticket = self.limiter.acquire(estimated_tokens=len(prompt) // 4 + self.reserve_output_tokens)
         start = self.clock()
         ok = False
+        error_kind: str | None = None
         completion: Completion | None = None
         try:
             completion = self._complete(prompt, schema)
             ok = True
             return completion
+        except LLMQuotaExhausted as exc:
+            error_kind = "quota"
+            exc.model = self.model
+            if self.limiter is not None:
+                self.limiter.block_quota(exc.retry_after_s)
+            raise
+        except LLMHTTPError:
+            error_kind = "http"
+            raise
+        except LLMError:
+            error_kind = "transport"
+            raise
         finally:
             latency_ms = int((self.clock() - start) * 1000)
             record = CallRecord(
@@ -118,8 +156,17 @@ class BaseLLM:
                 latency_ms=latency_ms,
                 ok=ok,
                 structured=bool(completion and completion.structured),
+                provider=self.provider,
+                step=self.step,
+                user_id=current_user.get(),
+                error_kind=error_kind if not ok else None,
             )
             self.calls.append(record)
+            if self.recorder is not None:
+                try:
+                    self.recorder(record)
+                except Exception:  # noqa: BLE001 - usage logging must never break a call
+                    logger.warning("could not record LLM usage", exc_info=True)
             if self.limiter is not None and record.prompt_tokens is not None:
                 self.limiter.settle(ticket, record.prompt_tokens + (record.completion_tokens or 0))
             logger.info(

@@ -32,6 +32,7 @@ from app.bot.messages import (
 from app.bot.questions import BY_KEY, QUESTIONS, AnswerError, Question, answer, build_profile
 from app.bot.resume import ResumeError, clean_resume, extract_profile, pdf_to_text
 from app.llm.base import LLMClient, LLMError
+from app.llm.usage import current_user
 from app.profile import Profile
 
 logger = logging.getLogger(__name__)
@@ -103,6 +104,13 @@ class BotCore:
     # --- entry point -------------------------------------------------------------
 
     def handle(self, event: Event) -> Response:
+        token = current_user.set(None)  # LLM calls made for this event are logged under the user
+        try:
+            return self._handle(event)
+        finally:
+            current_user.reset(token)
+
+    def _handle(self, event: Event) -> Response:
         r = Response()
         with self.connect() as conn:
             user = store.get_user(conn, event.chat_id)
@@ -117,6 +125,7 @@ class BotCore:
                     r.toast = "Please tap /start first"
                 return r.say(event.chat_id, "Tap /start to begin.")
             store.touch(conn, user.id)
+            current_user.set(user.id)
             if self._awaiting_confirm(user) and (
                     (isinstance(event, Command) and event.name not in ("delete", "edit"))
                     or (isinstance(event, Callback) and event.data == "find")):

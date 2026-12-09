@@ -302,3 +302,38 @@ def test_llm_call_settles_its_limiter_ticket():
                      http=httpx.Client(transport=httpx.MockTransport(handler)))
     llm.generate_json("q" * 400, Answer)
     assert [e[1] for e in lim._events] == [120]
+
+
+# --- follow-ups: rerank depth per request kind, deterministic re-rank sampling ------------------
+
+def test_worker_rerank_depth_depends_on_request_kind():
+    from app.bot.notifier import FakeNotifier
+    from app.bot.worker import Worker
+    from app.embeddings import FakeEmbedder
+    w = Worker(connect=None, embedder=FakeEmbedder(), llm=FakeLLM(), notifier=FakeNotifier(),
+               rerank_n=12, rerank_n_nightly=16)
+    assert w.rerank_n_for("nightly") == 16 and w.rerank_n_for("on_demand") == 12
+    s = _settings()
+    assert (s.rerank_n_nightly, s.rerank_n_on_demand) == (16, 12)
+
+
+def test_rerank_client_uses_temperature_zero_and_seed():
+    s = _settings(llm_provider="groq", groq_api_key=SecretStr("k"))
+    rr, agent = get_llm(s, "rerank").clients[0], get_llm(s, "agent")  # rerank: chain 20b -> 120b
+    assert rr.model == "openai/gpt-oss-20b" and rr.temperature == 0.0 and rr.seed == 42
+    assert agent.temperature == 0.2  # conversational step keeps a little variety
+    seen = []
+    rr.http = httpx.Client(transport=httpx.MockTransport(_ok(seen)))
+    rr.generate_json("q", Answer)
+    assert seen[0]["temperature"] == 0.0 and seen[0]["seed"] == 42
+    no_seed = get_llm(_settings(llm_provider="groq", groq_api_key=SecretStr("k"), llm_seed=None,
+                                llm_rerank_fallback_models=""), "rerank")
+    no_seed.http = httpx.Client(transport=httpx.MockTransport(_ok(seen)))
+    no_seed.generate_json("q", Answer)
+    assert "seed" not in seen[1]
+
+
+def test_gemini_rerank_gets_temperature_but_no_seed():
+    s = _settings(llm_provider="gemini", gemini_api_key=SecretStr("k"))
+    g = get_llm(s, "rerank")
+    assert g.temperature == 0.0 and not hasattr(g, "seed")

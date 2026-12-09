@@ -22,6 +22,7 @@ from app.db import get_connection  # noqa: E402
 from app.embeddings import get_embedder  # noqa: E402
 from app.display import display_title  # noqa: E402
 from app.llm import get_llm  # noqa: E402
+from app.llm.usage import DbUsageRecorder  # noqa: E402
 from app.matching.engine import PROMPT_SPECS, PROMPT_VERSION, MatchResult, match_profile  # noqa: E402
 from app.matching.grounding import GroundingStats  # noqa: E402
 from app.migrate import migrate  # noqa: E402
@@ -148,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     migrate(settings.database_url)
     if args.rerank_model:
         settings = settings.model_copy(update={"llm_model_rerank": args.rerank_model})
-    llm = get_llm(settings, "rerank")
+    llm = get_llm(settings, "rerank", recorder=DbUsageRecorder(settings.database_url))
     embedder = get_embedder(settings)
     print(f"LLM: {settings.llm_provider} / {llm.model_name}")
 

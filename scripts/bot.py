@@ -19,6 +19,7 @@ from app.bot.telegram_app import build_application, run  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import get_connection  # noqa: E402
 from app.llm import get_llm  # noqa: E402
+from app.llm.usage import DbUsageRecorder  # noqa: E402
 from app.migrate import migrate  # noqa: E402
 
 PROVIDER_NAMES = {"groq": "Groq", "gemini": "Google Gemini", "fake": "a test stub"}
@@ -39,8 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     migrate(settings.database_url)
     core = BotCore(
         connect=functools.partial(get_connection, settings.database_url, autocommit=True),
-        llm=get_llm(settings, "agent"),
-        resume_llm=get_llm(settings, "resume"),
+        llm=get_llm(settings, "agent", recorder=DbUsageRecorder(settings.database_url)),
+        resume_llm=get_llm(settings, "resume", recorder=DbUsageRecorder(settings.database_url)),
         daily_limit=settings.on_demand_daily_limit,
         provider_name=PROVIDER_NAMES.get(settings.llm_provider, settings.llm_provider),
     )

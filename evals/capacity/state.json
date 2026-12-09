@@ -1,0 +1,187 @@
+{
+  "nights": {
+    "1": {
+      "date": "2026-12-09",
+      "active_jobs": 10958,
+      "prompt_version": "rerank_v4",
+      "chain": [
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ]
+      ],
+      "runs": [
+        {
+          "profile": "Final-year CS student, Kolkata",
+          "run_id": 36,
+          "pool": 16,
+          "considered": 16,
+          "cache_hits": 0,
+          "new_candidates": 16,
+          "llm_skipped": false,
+          "llm_calls": 5,
+          "prompt_tokens": 14742,
+          "completion_tokens": 2875,
+          "models_used": {
+            "openai/gpt-oss-20b": 5
+          },
+          "jobs_lost": 0,
+          "top3": [
+            11025,
+            10999,
+            9974
+          ],
+          "wall_s": 182.1
+        },
+        {
+          "profile": "Backend engineer, 3 years, Bengaluru",
+          "run_id": 37,
+          "pool": 28,
+          "considered": 16,
+          "cache_hits": 0,
+          "new_candidates": 16,
+          "llm_skipped": false,
+          "llm_calls": 5,
+          "prompt_tokens": 14556,
+          "completion_tokens": 4161,
+          "models_used": {
+            "openai/gpt-oss-20b": 5
+          },
+          "jobs_lost": 0,
+          "top3": [
+            5551,
+            8596,
+            10445
+          ],
+          "wall_s": 239.9
+        },
+        {
+          "profile": "ML fresher",
+          "run_id": 38,
+          "pool": 4,
+          "considered": 4,
+          "cache_hits": 0,
+          "new_candidates": 4,
+          "llm_skipped": false,
+          "llm_calls": 1,
+          "prompt_tokens": 3057,
+          "completion_tokens": 751,
+          "models_used": {
+            "openai/gpt-oss-20b": 1
+          },
+          "jobs_lost": 0,
+          "top3": [
+            10999,
+            9437,
+            6613
+          ],
+          "wall_s": 2.9
+        }
+      ]
+    },
+    "2": {
+      "date": "2026-12-09",
+      "active_jobs": 10857,
+      "prompt_version": "rerank_v4",
+      "chain": [
+        [
+          "groq",
+          "openai/gpt-oss-20b"
+        ],
+        [
+          "groq",
+          "openai/gpt-oss-120b"
+        ]
+      ],
+      "runs": [
+        {
+          "profile": "Final-year CS student, Kolkata",
+          "run_id": 39,
+          "pool": 15,
+          "considered": 15,
+          "cache_hits": 13,
+          "new_candidates": 2,
+          "llm_skipped": false,
+          "llm_calls": 1,
+          "prompt_tokens": 2195,
+          "completion_tokens": 520,
+          "models_used": {
+            "openai/gpt-oss-20b": 1
+          },
+          "jobs_lost": 0,
+          "top3": [
+            11016,
+            10397,
+            5497
+          ],
+          "wall_s": 1.6
+        },
+        {
+          "profile": "Backend engineer, 3 years, Bengaluru",
+          "run_id": 40,
+          "pool": 28,
+          "considered": 16,
+          "cache_hits": 13,
+          "new_candidates": 3,
+          "llm_skipped": false,
+          "llm_calls": 1,
+          "prompt_tokens": 2847,
+          "completion_tokens": 745,
+          "models_used": {
+            "openai/gpt-oss-20b": 1
+          },
+          "jobs_lost": 0,
+          "top3": [
+            5491,
+            1019,
+            8562
+          ],
+          "wall_s": 1.7
+        },
+        {
+          "profile": "ML fresher",
+          "run_id": 41,
+          "pool": 1,
+          "considered": 1,
+          "cache_hits": 1,
+          "new_candidates": 0,
+          "llm_skipped": true,
+          "llm_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "models_used": {},
+          "jobs_lost": 0,
+          "top3": [],
+          "wall_s": 0.1
+        }
+      ]
+    }
+  },
+  "delivered": {
+    "Final-year CS student, Kolkata": [
+      11025,
+      10999,
+      9974,
+      11016,
+      10397,
+      5497
+    ],
+    "Backend engineer, 3 years, Bengaluru": [
+      5551,
+      8596,
+      10445,
+      5491,
+      1019,
+      8562
+    ],
+    "ML fresher": [
+      10999,
+      9437,
+      6613
+    ]
+  }
+}

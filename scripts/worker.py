@@ -10,6 +10,7 @@ import argparse
 import functools
 import logging
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -20,6 +21,8 @@ from app.config import get_settings  # noqa: E402
 from app.db import get_connection  # noqa: E402
 from app.embeddings import get_embedder  # noqa: E402
 from app.llm import get_llm  # noqa: E402
+from app.llm.usage import DbUsageRecorder  # noqa: E402
+from scripts.nightly import next_delivery  # noqa: E402
 from app.migrate import migrate  # noqa: E402
 
 
@@ -44,10 +47,13 @@ def main(argv: list[str] | None = None) -> int:
     worker = Worker(
         connect=functools.partial(get_connection, settings.database_url, autocommit=True),
         embedder=get_embedder(settings),
-        llm=get_llm(settings, "rerank"),
-        rerank_n=settings.rerank_n,
+        llm=get_llm(settings, "rerank", recorder=DbUsageRecorder(settings.database_url)),
+        rerank_n=settings.rerank_n_on_demand,
+        rerank_n_nightly=settings.rerank_n_nightly,
         batch_size=settings.rerank_batch_size,
         notifier=TelegramNotifier(settings.telegram_bot_token.get_secret_value()),
+        next_morning=lambda: next_delivery(datetime.now(timezone.utc), settings.delivery_time,
+                                           settings.delivery_timezone),
     )
     log = logging.getLogger("worker")
     worker.warm_up()  # load the model before taking requests; logs how long it took

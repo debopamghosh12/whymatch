@@ -34,7 +34,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from app.embeddings.base import Embedder
-from app.llm.base import LLMClient, LLMError
+from app.llm.base import LLMClient, LLMError, LLMQuotaExhausted
 from app.matching.cache import cache_get, cache_put
 from app.matching.dealbreakers import find_dealbreaker
 from app.display import display_title
@@ -130,6 +130,10 @@ class MatchStats:
     fallback_jobs: int = 0  # jobs re-asked alone because their batch failed / skipped them
     jobs_lost: int = 0  # re-ranked jobs with no assessment at all (target: 0)
     pool_ids: list[int] = field(default_factory=list)  # candidate order before the rerank_n cut
+    new_candidates: int = 0  # jobs sent to the LLM (uncached among the first rerank_n)
+    llm_skipped: bool = False  # nothing new to assess: no LLM call at all
+    reask_skipped_quota: int = 0
+    models_used: dict[str, int] = field(default_factory=dict)  # successful calls per model
     eligible: int = 0  # jobs with >= MIN_GROUNDED grounded reasons
     eligible_confident: int = 0
     low_confidence_shown: int = 0
@@ -266,10 +270,13 @@ def _load_jobs(conn: psycopg.Connection, ids: list[int]) -> dict[int, tuple[str,
     return {r[0]: (r[1] or "", r[2]) for r in rows}
 
 
-def _ask(llm: LLMClient, prompt: str, batch: list[Candidate], stats: MatchStats) -> dict[int, JobAssessment]:
+def _ask(llm: LLMClient, prompt: str, batch: list[Candidate], stats: MatchStats,
+         answered_by: dict[int, str] | None = None) -> dict[int, JobAssessment]:
     stats.llm_calls += 1
     try:
         reply = llm.generate_json(prompt, RerankBatch)
+    except LLMQuotaExhausted:
+        raise  # every model's daily quota is gone: stop the run (no per-job fallback, no retry)
     except LLMError as exc:
         stats.llm_failed_batches += 1
         logger.warning("re-rank batch of %d failed: %s", len(batch), exc)
@@ -280,25 +287,39 @@ def _ask(llm: LLMClient, prompt: str, batch: list[Candidate], stats: MatchStats)
         if a.job_id in wanted and a.job_id not in got:
             got[a.job_id] = a
     stats.llm_missing_jobs += len(wanted - set(got))
+    if answered_by is not None:
+        model = getattr(llm, "last_model", None) or getattr(llm, "model_name", "unknown")
+        answered_by.update({job_id: model for job_id in got})
     return got
 
 
-def rerank(llm: LLMClient, todo: list[Candidate], batch_size: int, prompt_for, stats: MatchStats
+def rerank(llm: LLMClient, todo: list[Candidate], batch_size: int, prompt_for, stats: MatchStats,
+           out: dict[int, JobAssessment] | None = None, answered_by: dict[int, str] | None = None,
            ) -> dict[int, JobAssessment]:
-    """Assess every job in `todo`; jobs a batch call fails on or leaves out are re-asked one at a time."""
-    out: dict[int, JobAssessment] = {}
+    """Assess every job in `todo`; jobs a batch call fails on or leaves out are re-asked one at a time.
+    Results go into `out` as they arrive, so a quota stop mid-way keeps what was already answered."""
+    out = {} if out is None else out
     for i in range(0, len(todo), batch_size):
         batch = todo[i:i + batch_size]
-        out.update(_ask(llm, prompt_for(batch), batch, stats))
+        out.update(_ask(llm, prompt_for(batch), batch, stats, answered_by))
         missing = [c for c in batch if c.id not in out]
         if missing and len(batch) > 1:
             stats.batch_fallbacks += 1
             stats.fallback_jobs += len(missing)
             logger.warning("re-asking %d job(s) one at a time after a failed/partial batch", len(missing))
             for c in missing:
-                out.update(_ask(llm, prompt_for([c]), [c], stats))
+                out.update(_ask(llm, prompt_for([c]), [c], stats, answered_by))
     stats.jobs_lost = sum(c.id not in out for c in todo)
     return out
+
+
+def _cache_by_model(conn, phash: str, prompt_version: str, entries: list[tuple[JobAssessment, str]],
+                    answered_by: dict[int, str], default_model: str) -> None:
+    by_model: dict[str, list[tuple[JobAssessment, str]]] = {}
+    for a, h in entries:
+        by_model.setdefault(answered_by.get(a.job_id, default_model), []).append((a, h))
+    for m, rows in by_model.items():
+        cache_put(conn, phash, prompt_version, m, rows)
 
 
 def pick_top(scored: list[Match], top_k: int, per_company: int = MAX_PER_COMPANY_SHOWN) -> tuple[list[Match], int]:
@@ -362,7 +383,14 @@ def match_profile(
     use_cache: bool = True,
     record_run: bool = True,
     exclude_job_ids: list[int] | None = None,
+    incremental: bool = False,
 ) -> MatchResult:
+    """`incremental` (nightly): cached assessments of any pool job count, not only the first
+    `rerank_n`; the LLM sees only uncached (new or changed) jobs among the first `rerank_n`,
+    and isn't called at all when there are none.
+
+    Raises LLMQuotaExhausted when every model's daily quota is used up (assessments made
+    before that are cached, so a later attempt only asks for the rest)."""
     if not conn.autocommit:
         raise ValueError("match_profile needs an autocommit connection (it writes cache rows)")
     if prompt_version not in PROMPT_SPECS:
@@ -376,9 +404,8 @@ def match_profile(
     query = profile.query_text()
 
     # 1-3. retrieve, dealbreakers, near-duplicates
-    pool = build_pool(conn, embedder, profile, stats, candidates=candidates, exclude_job_ids=exclude_job_ids)
-    pool = pool[:rerank_n]
-    stats.reranked = len(pool)
+    full_pool = build_pool(conn, embedder, profile, stats, candidates=candidates, exclude_job_ids=exclude_job_ids)
+    head = full_pool[:rerank_n]
 
     def prompt_for(batch: list[Candidate], failed: list[str] | None = None) -> str:
         return build_prompt(profile, batch, templates, failed, prompt_version=prompt_version)
@@ -387,12 +414,26 @@ def match_profile(
     assessments: dict[int, JobAssessment] = {}
     cached_ids: set[int] = set()
     model = getattr(llm, "model_name", "unknown")
+    models = list(getattr(llm, "models", [model]))  # a fallback chain: any of its models' entries count
+    looked_up = full_pool if incremental else head
     if use_cache:
-        assessments = cache_get(conn, phash, prompt_version, {c.id: c.content_hash for c in pool}, model=model)
+        assessments = cache_get(conn, phash, prompt_version, {c.id: c.content_hash for c in looked_up},
+                                models=models)
         cached_ids = set(assessments)
         stats.cache_hits = len(cached_ids)
-    todo = [c for c in pool if c.id not in cached_ids]
-    assessments.update(rerank(llm, todo, batch_size, prompt_for, stats))
+    todo = [c for c in head if c.id not in cached_ids]
+    pool = [c for c in full_pool if c.id in cached_ids or c in todo] if incremental else head
+    stats.reranked = len(pool)
+    stats.new_candidates = len(todo)
+    stats.llm_skipped = not todo
+    answered_by: dict[int, str] = {}
+    try:
+        rerank(llm, todo, batch_size, prompt_for, stats, out=assessments, answered_by=answered_by)
+    except LLMQuotaExhausted:
+        if use_cache:  # keep what was answered: the retry only asks for the rest
+            done = [(assessments[c.id], c.content_hash) for c in todo if c.id in assessments]
+            _cache_by_model(conn, phash, prompt_version, done, answered_by, model)
+        raise
 
     # 5. ground, re-ask once when < MIN_GROUNDED
     def ground(text: JobText, a: JobAssessment, job_stats: GroundingStats) -> list[GroundedReason]:
@@ -420,7 +461,11 @@ def match_profile(
                 kept_quotes = {normalize_text(r.quote) for r in grounded}
                 failed = [r.quote for r in a.reasons
                           if normalize_text(text.check(r.quote).source or r.quote) not in kept_quotes]
-                again = _ask(llm, prompt_for([c], failed), [c], stats).get(c.id)
+                try:
+                    again = _ask(llm, prompt_for([c], failed), [c], stats, answered_by).get(c.id)
+                except LLMQuotaExhausted:
+                    again = None  # keep the first answer; the run still has its assessments
+                    stats.reask_skipped_quota += 1
                 if again is not None:
                     regrounded = ground(text, again, job_stats)
                     if len(regrounded) > len(grounded):
@@ -438,7 +483,7 @@ def match_profile(
                                 from_cache=c.id in cached_ids, reasked=reasked, low_confidence=low))
 
     if use_cache and fresh:
-        cache_put(conn, phash, prompt_version, model, fresh)
+        _cache_by_model(conn, phash, prompt_version, fresh, answered_by, model)
 
     # 6. rank: confident first; low-confidence only to fill up to top_k; one job per company
     scored.sort(key=lambda m: (-m.fit_score, -m.hit.score, m.hit.id))
@@ -455,6 +500,8 @@ def match_profile(
         stats.completion_tokens += call.completion_tokens or 0
         stats.llm_latency_ms += call.latency_ms
         stats.llm_structured_calls += getattr(call, "structured", False)
+        if call.ok:
+            stats.models_used[call.model] = stats.models_used.get(call.model, 0) + 1
 
     run_id = None
     if record_run:

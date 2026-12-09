@@ -92,7 +92,8 @@ def queue_position(conn: psycopg.Connection, request_id: int) -> int:
 
 
 def on_demand_count(conn: psycopg.Connection, user_id: int, hours: int = 24) -> int:
-    """On-demand requests in the last `hours` (failed ones don't count: our fault, not theirs)."""
+    """On-demand requests in the last `hours`. Failed ones don't count (our fault, not theirs),
+    including fail_reason 'quota' (we were at capacity)."""
     return conn.execute(
         """SELECT count(*) FROM match_requests WHERE user_id = %s AND kind = 'on_demand'
            AND status <> 'failed' AND created_at > now() - make_interval(hours => %s)""",
@@ -125,10 +126,21 @@ def finish(conn: psycopg.Connection, request_id: int, *, run_id: int | None, pro
     )
 
 
-def fail(conn: psycopg.Connection, request_id: int, error: str) -> None:
+def fail(conn: psycopg.Connection, request_id: int, error: str, reason: str | None = None) -> None:
+    """`reason`: a short category, e.g. 'quota' (all LLM daily quotas used up)."""
     conn.execute(
-        "UPDATE match_requests SET status = 'failed', finished_at = now(), error = %s WHERE id = %s",
-        (error[:1000], request_id),
+        """UPDATE match_requests SET status = 'failed', finished_at = now(), error = %s, fail_reason = %s
+           WHERE id = %s""",
+        (error[:1000], reason, request_id),
+    )
+
+
+def retry_later(conn: psycopg.Connection, request_id: int, run_after: datetime, error: str) -> None:
+    """Back to the queue (e.g. a nightly run that hit the LLM quota), due at `run_after`."""
+    conn.execute(
+        """UPDATE match_requests SET status = 'queued', started_at = NULL, run_after = %s, error = %s
+           WHERE id = %s""",
+        (run_after, error[:1000], request_id),
     )
 
 

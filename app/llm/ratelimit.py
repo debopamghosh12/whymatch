@@ -73,3 +73,18 @@ class RateLimiter:
             return
         with self._lock:
             ticket[1] = min(actual_tokens, self.tpm) if self.tpm else actual_tokens
+
+    # --- daily quota memory (shared by every client on this model) ------------------------------
+
+    QUOTA_BLOCK_DEFAULT_S = 3600.0  # when the provider gives no "try again in"
+
+    def block_quota(self, seconds: float | None) -> None:
+        """The provider said the daily quota is used up: refuse calls for `seconds` (default 1h)."""
+        with self._lock:
+            self._quota_blocked_until = self._clock() + (seconds or self.QUOTA_BLOCK_DEFAULT_S)
+
+    def quota_blocked_for(self) -> float:
+        return max(0.0, getattr(self, "_quota_blocked_until", 0.0) - self._clock())
+
+    def quota_blocked(self) -> bool:
+        return self.quota_blocked_for() > 0

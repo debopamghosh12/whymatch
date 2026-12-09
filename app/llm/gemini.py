@@ -19,6 +19,7 @@ FREE_TIER_TPM = 250_000
 class GeminiClient(BaseLLM):
     api_key: str = field(default="", repr=False)
     http: httpx.Client = field(default_factory=lambda: httpx.Client(timeout=60.0), repr=False)
+    provider: str = "gemini"
     temperature: float = 0.2
 
     def _complete(self, prompt: str, schema=None) -> Completion:
