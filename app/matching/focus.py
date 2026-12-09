@@ -35,12 +35,20 @@ _REQUIREMENT_LINE = re.compile(
     r"|python|java|go|sql|react|aws|kubernetes|api)\b",
     re.I,
 )
+# Who may apply (v5 keeps these wherever they are, so the LLM can flag a mismatch as a concern)
+_ELIGIBILITY = re.compile(
+    r"\b(graduat\w*|enrolled|pursuing|working towards|currently (a |an )?(student|studying)|bachelor['’]?s"
+    r"|master['’]?s|ph\.?\s?d|mba|undergraduate|degree program|class of 20\d\d|final[- ]year|penultimate"
+    r"|eligib\w*)\b",
+    re.I,
+)
 _BULLET = re.compile(r"^\s*(?:[-*•●▪]|\d+[.)])\s+")
 
 
-def focus_description(text: str, max_tokens: int = MAX_JOB_TOKENS) -> str:
+def focus_description(text: str, max_tokens: int = MAX_JOB_TOKENS, keep_eligibility: bool = False) -> str:
     budget = max_tokens * CHARS_PER_TOKEN
-    lines: list[tuple[int, str, int]] = []  # (position, line, priority 0 = requirement, 1 = other)
+    # (position, line, priority): -1 = who may apply (keep_eligibility), 0 = requirement, 1 = other
+    lines: list[tuple[int, str, int]] = []
     section = "intro"  # intro | keep | skip | other
     for raw in (text or "").splitlines():
         line = raw.strip()
@@ -53,15 +61,16 @@ def focus_description(text: str, max_tokens: int = MAX_JOB_TOKENS) -> str:
             section = "keep" if _KEEP_SECTION.search(line) else "other"
             lines.append((len(lines), line, 1))  # headings: context, not evidence
             continue
-        if section == "skip" or BOILERPLATE.search(line):
+        eligibility = keep_eligibility and bool(_ELIGIBILITY.search(line))
+        if (section == "skip" and not eligibility) or BOILERPLATE.search(line):
             continue
         requirement = section == "keep" or bool(_BULLET.match(line) and _REQUIREMENT_LINE.search(line))
-        lines.append((len(lines), line, 0 if requirement else 1))
+        lines.append((len(lines), line, -1 if eligibility else 0 if requirement else 1))
 
     chosen: list[tuple[int, str]] = []
     used = 0
-    for priority in (0, 1):
-        limit = budget if priority == 0 else budget // 2  # other lines only top up a short text
+    for priority in (-1, 0, 1):
+        limit = budget if priority < 1 else budget // 2  # other lines only top up a short text
         for pos, line, p in lines:
             if p != priority:
                 continue

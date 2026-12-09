@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from app.llm.base import CallRecord, LLMError, LLMOutputError, LLMQuotaExhausted, T
+from app.llm.base import CallRecord, LLMAbort, LLMOutputError, LLMQuotaExhausted, T
 from app.matching.engine import Candidate
 from app.retrieval.hybrid import SearchHit
 from evals.common import CACHE
@@ -32,8 +32,8 @@ LLM_CACHE = CACHE / "llm.jsonl"
 SNAPSHOT = CACHE / "snapshot.json.gz"
 
 
-class OfflineCacheMiss(LLMError):
-    pass
+class OfflineCacheMiss(LLMAbort):
+    """No cached reply in offline mode: the engine stops the profile at once (no per-job fallback)."""
 
 
 class ResponseStore:
@@ -72,7 +72,10 @@ class CachingLLM:
     calls: list[CallRecord] = field(default_factory=list)
     hits: int = 0
     misses: int = 0
-    offline_misses: int = 0  # the engine's per-job fallback swallows the error; run.py checks this
+    offline_misses: int = 0
+
+    def has(self, prompt: str, schema_name: str) -> bool:
+        return self.store.get(cache_key(self.tag, schema_name, self.sample, prompt)) is not None
 
     @property
     def model_name(self) -> str:

@@ -34,6 +34,9 @@ from app.ingest.seniority import (
         ("SDE-II", "mid"),
         ("Software Development Engineer 2, API", "mid"),
         ("Mid-Level Backend Developer", "mid"),
+        ("Associate Manager Analytics", "mid"),  # not entry: one step below manager
+        ("Associate Manager, SOX and Internal Controls", "mid"),
+        ("Associate Manager- Presales", "mid"),
         # senior
         ("Senior Backend Engineer", "senior"),
         ("Sr. Software Engineer- Databricks AI", "senior"),
@@ -48,6 +51,8 @@ from app.ingest.seniority import (
         ("Senior Staff Engineer", "staff_plus"),
         ("Solutions Architect", "staff_plus"),
         ("Associate Director, Engineering", "staff_plus"),  # director beats associate
+        ("Associate Director - SCM", "staff_plus"),
+        ("Associate Principal Graphic Designer", "staff_plus"),
         ("Head of Platform", "staff_plus"),
         ("VP of Engineering", "staff_plus"),
         ("Software Engineer V", "staff_plus"),
@@ -97,6 +102,20 @@ def test_level_from_years(years, level):
 
 def test_classify_title_wins_over_years():
     assert classify("Senior Backend Engineer", "- 2+ years of experience") == ("senior", 2)
+
+
+@pytest.mark.parametrize(("title", "text", "expected"), [
+    ("Associate Commercial Counsel", "- 4+ years of legal experience", ("mid", 4)),
+    ("Compliance Investigations Associate", "- 5+ years of experience", ("senior", 5)),
+    ("Associate General Counsel, Ads Product", "- 10+ years of experience", ("staff_plus", 10)),
+    ("Research Intern", "- 3+ years of research experience", ("mid", 3)),
+    ("Associate Software Engineer", "- 2+ years of experience", ("entry", 2)),  # 2 years: still entry
+    ("Associate Software Engineer", "- 0-1 years of experience", ("entry", 0)),
+    ("Software Engineering Intern", "Build things.", ("intern", None)),
+    ("Senior Backend Engineer", "- 3+ years of experience", ("senior", 3)),  # only intern/entry are re-levelled
+])
+def test_classify_never_keeps_intern_or_entry_at_3_plus_years(title, text, expected):
+    assert classify(title, text) == expected
 
 
 def test_classify_falls_back_to_years_when_title_is_silent():

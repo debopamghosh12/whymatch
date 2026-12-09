@@ -77,6 +77,20 @@ def cohen_kappa(a: Sequence[Hashable], b: Sequence[Hashable]) -> float | None:
     return (observed - expected) / (1 - expected)
 
 
+KAPPA_MAX_PREVALENCE = 0.9  # above this share for one class, kappa swings wildly on a single item
+
+
+def distribution(labels: Sequence[Hashable]) -> dict[Hashable, float]:
+    """Share of each label, most common first."""
+    n = len(labels)
+    return {c: k / n for c, k in Counter(labels).most_common()} if n else {}
+
+
+def majority_share(labels: Sequence[Hashable]) -> float | None:
+    """Share of the most common label (pool both raters' labels to judge whether kappa means anything)."""
+    return max(Counter(labels).values()) / len(labels) if labels else None
+
+
 def mean(values: Sequence[float | None]) -> float | None:
     vals = [v for v in values if v is not None]
     return sum(vals) / len(vals) if vals else None

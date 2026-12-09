@@ -16,8 +16,8 @@ from evals.build_pool import union_pool
 from evals.judge import JudgeBatch, judge_reasons
 from evals.llm_cache import CachingLLM, OfflineCacheMiss, ResponseStore, candidate_to_json
 from evals.run import (
-    Variant, agreement, baseline_rows, markdown, run_variant, sample_reasons, stability, summarize_baseline,
-    summarize_variant,
+    Variant, VariantRun, agreement, baseline_rows, markdown, offline_summary, ranking_comparison, run_variant,
+    sample_reasons, stability, summarize_baseline, summarize_variant,
 )
 from pydantic import BaseModel
 from tests.test_matching import _jd, responder
@@ -73,6 +73,12 @@ def test_agreement_and_kappa_by_hand():
     assert M.cohen_kappa(["yes", "yes"], ["yes", "yes"]) is None  # one category only: undefined
     with pytest.raises(ValueError):
         M.cohen_kappa(["yes"], [])
+
+
+def test_distribution_and_majority_share():
+    assert M.distribution(["a", "b", "a", "a"]) == {"a": 0.75, "b": 0.25}
+    assert M.majority_share(["a", "b", "a", "a"]) == 0.75
+    assert M.distribution([]) == {} and M.majority_share([]) is None
 
 
 def test_mean_ignores_none():
@@ -225,10 +231,14 @@ def test_run_variant_end_to_end_and_offline_replay(tmp_path):
     sample = sample_reasons(row["reasons"], snap, n=2)
     assert len(sample) == 2 and all(s["quote"][:10] in s["context"] for s in sample)
     report = markdown({"meta": {"date": "2026-12-09", "git": "abc", "rerank_n": 6, "judge": "j", "offline": True,
-                                "snapshot": "x"},
-                       "splits": {"dev": {"baseline": summarize_baseline(base, "dev"), "variants": [summary],
+                                "snapshot": "x", "incomplete": ["v: 2 batches missing for profiles d02"]},
+                       "splits": {"dev": {"baseline": summarize_baseline(base, "dev"),
+                                          "ranking": ranking_comparison(base, [run], "dev"), "variants": [summary],
                                           "stability": st, "agreement": ag}}})
-    assert "| + rerank_v4@groq:m |" in report and "hybrid alone" in report and "Judge vs your labels" in report
+    assert "| + rerank_v4@groq:m | 1 |" in report and "| hybrid alone | 1 |" in report
+    assert "| d01 | 2 |" in report  # per-profile table
+    assert "Judge vs your labels" in report and "not meaningful" in report  # 100% "yes": kappa undefined
+    assert "Incomplete runs: v: 2 batches missing for profiles d02" in report
 
 
 def test_offline_miss_marks_the_profile_missing(tmp_path):
@@ -237,6 +247,53 @@ def test_offline_miss_marks_the_profile_missing(tmp_path):
     run = run_variant(Variant.parse("rerank_v4@groq:m"), profiles, _snapshot(), {},
                       lambda p, m, s: CachingLLM("t", m, store, offline=True), rerank_n=6)
     assert run.missing == ["d01"] and run.per_profile == {}
+    assert run.missing_batches == {"d01": 2}  # 6 candidates in batches of 5, none cached
+    assert offline_summary(run) == "rerank_v4@groq:m: 2 batches missing for profiles d01"
+
+
+def test_offline_miss_stops_without_per_job_fallback_or_log_spam(tmp_path, caplog):
+    profiles = [common.EvalProfile("d01", "dev", PROFILE)]
+    llm = CachingLLM("t", "m", ResponseStore(tmp_path / "llm.jsonl"), offline=True)
+    run_variant(Variant.parse("rerank_v4@groq:m"), profiles, _snapshot(), {}, lambda p, m, s: llm, rerank_n=6)
+    assert llm.offline_misses == 1  # the first miss stops the profile; no 1-by-1 re-asks
+    assert not [r for r in caplog.records if "re-rank batch" in r.getMessage() or "re-asking" in r.getMessage()]
+
+
+def test_ranking_comparison_uses_profiles_every_variant_completed():
+    base = {p: {"split": "dev", "great": 1,
+                "ranking": {"ndcg@3": x, "ndcg@10": x, "p@3": x, "p@3_great": x, "judged@3": 1, "judged@10": 1}}
+            for p, x in (("d01", 0.2), ("d02", 0.4), ("d03", 1.0))}
+
+    def run(name, done):
+        r = VariantRun(Variant.parse(f"{name}@groq:m"))
+        r.per_profile = {p: {"split": "dev", "metrics": {k: v for k in ("ndcg@3", "ndcg@10", "p@3", "p@3_great",
+                                                                        "judged@3", "judged@10")}}
+                         for p, v in done.items()}
+        return r
+    a = run("rerank_v4", {"d01": 0.8, "d02": 0.6})
+    b = run("rerank_v3", {"d01": 0.5, "d02": 0.5, "d03": 1.0})
+    empty = run("rerank_v5", {})
+    rc = ranking_comparison(base, [a, b, empty], "dev")
+    assert rc["profiles"] == ["d01", "d02"] and rc["excluded"] == ["d03"]
+    assert rc["not_run"] == ["rerank_v5@groq:m"]  # no results at all: kept out of the intersection
+    rows = {r["name"]: r for r in rc["rows"]}
+    assert rows["hybrid alone"]["n"] == 2 and rows["hybrid alone"]["ndcg@3"] == pytest.approx(0.3)  # not 0.533
+    assert rows["+ rerank_v4@groq:m"]["ndcg@3"] == pytest.approx(0.7)
+    assert rows["+ rerank_v3@groq:m"]["ndcg@3"] == pytest.approx(0.5)
+    assert rc["per_profile"]["d03"]["in_comparison"] is False
+    assert rc["per_profile"]["d03"]["+ rerank_v4@groq:m"] is None
+
+
+def test_agreement_reports_prevalence_and_flags_kappa():
+    reasons = [{"reason_id": str(i), "judge": {"supports": s, "relevant": "yes"}}
+               for i, s in enumerate(["yes", "yes", "no", "no"] * 5)]
+    mine = {str(i): {"supports": s, "relevant": "yes" if i else "no"}
+            for i, s in enumerate(["yes", "no", "no", "no"] * 5)}
+    ag = agreement(reasons, mine)
+    assert ag["supports"]["kappa_meaningful"] and ag["supports"]["prevalence_mine"] == {"no": 0.75, "yes": 0.25}
+    rel = ag["relevant"]
+    assert rel["prevalence_judge"] == {"yes": 1.0} and rel["prevalence_mine"] == {"yes": 0.95, "no": 0.05}
+    assert rel["majority_share"] == pytest.approx(39 / 40) and not rel["kappa_meaningful"]
 
 
 def test_judge_maps_verdicts_back_to_reasons():

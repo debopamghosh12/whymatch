@@ -62,6 +62,10 @@ class LLMOutputError(LLMError):
     """The reply was not valid JSON for the schema, even after the retry."""
 
 
+class LLMAbort(LLMError):
+    """Stop the whole run: callers must not fall back or retry (e.g. an offline eval cache miss)."""
+
+
 @dataclass(frozen=True)
 class Completion:
     text: str

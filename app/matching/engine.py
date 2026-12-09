@@ -34,7 +34,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from app.embeddings.base import Embedder
-from app.llm.base import LLMClient, LLMError, LLMQuotaExhausted
+from app.llm.base import LLMAbort, LLMClient, LLMError, LLMQuotaExhausted
 from app.matching.cache import cache_get, cache_put
 from app.matching.dealbreakers import find_dealbreaker
 from app.display import display_title
@@ -63,6 +63,7 @@ class PromptSpec:
     require_profile_match: bool
     template: str | None = None  # prompt file name if not the version itself
     focused: bool = False  # job text = focus_description (v4) instead of the first MAX_JOB_CHARS
+    eligibility: bool = False  # focused text also keeps who-may-apply lines (degree, graduation year) (v5)
 
 
 PROMPT_SPECS = {
@@ -72,6 +73,8 @@ PROMPT_SPECS = {
     # v4: v3 wording; the LLM sees only requirement/responsibility text (~800 tokens/job), titles
     # without a repeated "(City, Country)"
     "rerank_v4": PromptSpec(job_block="attributes", require_profile_match=True, template="rerank_v3", focused=True),
+    # v5: v4 + education/eligibility requirements (degree level, graduation window) as an allowed concern
+    "rerank_v5": PromptSpec(job_block="attributes", require_profile_match=True, focused=True, eligibility=True),
 }
 
 
@@ -205,7 +208,8 @@ def _job_block(c: Candidate, spec: PromptSpec) -> str:
             return html.escape(value, quote=True)
 
         title = display_title(h.title, h.group_locations or h.location, h.country) if spec.focused else h.title
-        text = focus_description(c.description) if spec.focused else trim_description(c.description)
+        text = (focus_description(c.description, keep_eligibility=spec.eligibility) if spec.focused
+                else trim_description(c.description))
         return "\n".join([
             f'<job id="{h.id}" title="{attr(title)}" company="{attr(h.company)}" '
             f'location="{attr(_where(h))}" level="{attr(_level(h))}">',
@@ -276,8 +280,8 @@ def _ask(llm: LLMClient, prompt: str, batch: list[Candidate], stats: MatchStats,
     stats.llm_calls += 1
     try:
         reply = llm.generate_json(prompt, RerankBatch)
-    except LLMQuotaExhausted:
-        raise  # every model's daily quota is gone: stop the run (no per-job fallback, no retry)
+    except (LLMQuotaExhausted, LLMAbort):
+        raise  # every model's daily quota is gone (or a replay is incomplete): stop, no fallback, no retry
     except LLMError as exc:
         stats.llm_failed_batches += 1
         logger.warning("re-rank batch of %d failed: %s", len(batch), exc)

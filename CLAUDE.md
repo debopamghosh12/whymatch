@@ -96,7 +96,10 @@ dealbreakers -> same-company near-duplicate collapse (`build_pool`) -> LLM re-ra
 in batches of `RERANK_BATCH_SIZE` (5). `rerank_v4` = `prompts/rerank_v3.txt` wording (claims in 2nd person
 < 15 words, concerns only for real profile conflicts) + focused job text (`focus.py`: requirement and
 responsibility lines, about-us/benefits/EEO dropped, ~800 tokens) and titles without a repeated
-"(City, Country)" (`app/display.py`); v1-v3 kept for comparison, `PROMPT_SPECS` in `engine.py`. A batch
+"(City, Country)" (`app/display.py`); v1-v3 kept for comparison, `PROMPT_SPECS` in `engine.py`.
+`rerank_v5` (not yet default; evaluate on dev first) = v4 + concern f) education eligibility (degree-level
+or graduation-window restrictions the profile's Notes don't meet) and focused text that keeps who-may-apply
+lines first (`focus_description(keep_eligibility=True)`). A batch
 that fails after the client's JSON retry, or leaves jobs out, is re-run one job at a time (`rerank()`;
 stats `batch_fallbacks`, `fallback_jobs`, `jobs_lost`, target 0). Groq gpt-oss models get strict
 `json_schema` output (`app/llm/schema.py`, `STRICT_SCHEMA_MODELS` in `groq.py`); pydantic still validates.
@@ -161,6 +164,10 @@ frozen candidate snapshot (`cache/snapshot.json.gz`) via `engine.rank_pool` (use
 every LLM call through `llm_cache.py` (`cache/llm.jsonl`, keyed by model tag + prompt + sample;
 `--offline` replays only, a miss marks the profile missing). Judge prompt `prompts/judge_reasons_v1.txt`
 must use a different model from the re-rankers. Output `evals/results/<date>_<sha>.json` + `.md`.
+Ranking rows are compared on the profiles every variant completed (n per row, plus a per-profile table);
+offline misses raise `LLMAbort` (the engine stops the profile, no per-job fallback) and are summarised as one
+line per run; kappa is shown with label prevalence and flagged when one class is > 90%. Quota stops are
+resumable: re-running the same command replays everything cached and only asks for the rest.
 
 ```bash
 python -m evals.build_pool                 # needs DB + embedder, no LLM

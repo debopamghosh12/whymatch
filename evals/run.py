@@ -33,7 +33,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.llm.base import LLMError, LLMQuotaExhausted  # noqa: E402
-from app.matching.engine import Candidate, MatchStats, rank_pool  # noqa: E402
+from app.matching.engine import Candidate, MatchStats, build_prompt, load_prompt, rank_pool  # noqa: E402
 from app.matching.grounding import GroundingStats  # noqa: E402
 from evals import metrics as M  # noqa: E402
 from evals.common import (  # noqa: E402
@@ -52,6 +52,8 @@ JUDGE_FALLBACK = "groq:openai/gpt-oss-120b"
 RETRIEVAL_KS = (12, 20)
 METHODS = ("vector", "text", "hybrid")
 REASON_SAMPLE = 50
+BATCH_SIZE = 5  # rank_pool's default
+RANK_KEYS = ("ndcg@3", "ndcg@10", "p@3", "p@3_great", "judged@3", "judged@10")
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,13 @@ class VariantRun:
     per_profile: dict[str, dict[str, Any]] = field(default_factory=dict)
     status: str = "ok"
     missing: list[str] = field(default_factory=list)  # profiles without results (offline miss, LLM error)
+    sample: int = 0
+    missing_batches: dict[str, int] = field(default_factory=dict)  # offline: uncached re-rank batches
+    judge_missing: list[str] = field(default_factory=list)
+
+    @property
+    def label(self) -> str:
+        return self.variant.name + (f" (stability run {self.sample + 1})" if self.sample else "")
 
 
 def _ranking(candidates: list[Candidate], matches, scored) -> list[int]:
@@ -115,23 +124,21 @@ def retrieval_metrics(retrieval: dict[str, list[int]], grades: dict[int, int]) -
 
 def run_variant(variant: Variant, profiles: list[EvalProfile], snapshot: dict, labels, llm_for: LLMFactory, *,
                 rerank_n: int, judge_for: Callable[[], Any] | None = None, sample: int = 0) -> VariantRun:
-    run = VariantRun(variant)
+    run = VariantRun(variant, sample=sample)
     for ep in profiles:
         cands = [candidate_from_json(c) for c in snapshot["profiles"][ep.id]["candidates"]]
         llm = llm_for(variant.provider, variant.model, sample)
         stats = MatchStats()
         try:
             matches, scored = rank_pool(llm, ep.profile, cands, stats, use_cache=False, rerank_n=rerank_n,
-                                        prompt_version=variant.prompt_version)
+                                        batch_size=BATCH_SIZE, prompt_version=variant.prompt_version)
         except LLMQuotaExhausted as exc:
             run.status = f"stopped: daily quota ({exc})"
             run.missing += [p.id for p in profiles if p.id not in run.per_profile]
             break
-        except OfflineCacheMiss:
+        except OfflineCacheMiss:  # the engine stops at the first miss; count every uncached batch
             run.missing.append(ep.id)
-            continue
-        if getattr(llm, "offline_misses", 0):  # incomplete replay: don't report numbers from a partial run
-            run.missing.append(ep.id)
+            run.missing_batches[ep.id] = missing_batches(llm, ep, cands, variant.prompt_version, rerank_n)
             continue
         ranked = _ranking(cands, matches, scored)  # rank_pool already summed tokens/latency into stats
         shown = [{"reason_id": reason_id(ep.id, m.hit.id, r.claim, r.quote), "profile_id": ep.id,
@@ -151,10 +158,38 @@ def run_variant(variant: Variant, profiles: list[EvalProfile], snapshot: dict, l
                 verdicts = judge_reasons(judge_for(), ep.profile, shown)
                 for r, v in zip(shown, verdicts):
                     r["judge"] = v.model_dump(exclude={"id"}) if v else None
-            except (LLMQuotaExhausted, OfflineCacheMiss, LLMError) as exc:
+            except OfflineCacheMiss:
+                run.judge_missing.append(ep.id)
+                row["judge_error"] = "OfflineCacheMiss"
+            except (LLMQuotaExhausted, LLMError) as exc:
                 row["judge_error"] = f"{type(exc).__name__}: {exc}"[:200]
         run.per_profile[ep.id] = row
     return run
+
+
+def missing_batches(llm, ep: EvalProfile, cands: list[Candidate], prompt_version: str, rerank_n: int) -> int:
+    """How many first-pass re-rank batches of this profile have no cached reply (0 = only re-asks miss)."""
+    if not hasattr(llm, "has"):
+        return 0
+    templates = load_prompt(prompt_version)
+    head = cands[:rerank_n]
+    batches = [head[i:i + BATCH_SIZE] for i in range(0, len(head), BATCH_SIZE)]
+    return sum(not llm.has(build_prompt(ep.profile, b, templates, prompt_version=prompt_version), "RerankBatch")
+               for b in batches)
+
+
+def offline_summary(run: VariantRun) -> str | None:
+    """One line per run instead of a log line per missing batch."""
+    parts = []
+    if run.missing_batches:
+        n = sum(run.missing_batches.values())
+        parts.append(f"{n} batch{'es' if n != 1 else ''} missing for profiles {', '.join(run.missing_batches)}")
+        reask_only = [p for p, b in run.missing_batches.items() if b == 0]
+        if reask_only:
+            parts.append(f"only re-ask replies missing for {', '.join(reask_only)}")
+    if run.judge_missing:
+        parts.append(f"judge replies missing for {', '.join(run.judge_missing)}")
+    return f"{run.label}: " + "; ".join(parts) if parts else None
 
 
 def baseline_rows(profiles: list[EvalProfile], snapshot: dict, labels) -> dict[str, dict[str, Any]]:
@@ -221,6 +256,29 @@ def summarize_baseline(base: dict[str, dict[str, Any]], split: str) -> dict[str,
     return out
 
 
+def ranking_comparison(base: dict[str, dict[str, Any]], runs: list[VariantRun], split: str) -> dict[str, Any]:
+    """Every ranking (hybrid alone and each variant) on the same profiles: those all variants
+    completed. A variant with no completed profile at all is left out of the intersection (it
+    would empty it) and listed under not_run."""
+    pids = [p for p, r in base.items() if r["split"] == split]
+    ran = [r for r in runs if any(p in r.per_profile for p in pids)]
+    common = [p for p in pids if all(p in r.per_profile for r in ran)]
+    rows = [{"name": "hybrid alone", "n": len(common),
+             **{k: M.mean([base[p]["ranking"][k] for p in common]) for k in RANK_KEYS}}]
+    for r in ran:
+        rows.append({"name": f"+ {r.variant.name}", "n": len(common), "status": r.status,
+                     **{k: M.mean([r.per_profile[p]["metrics"][k] for p in common]) for k in RANK_KEYS}})
+    per_profile = {}
+    for p in pids:
+        per_profile[p] = {"in_comparison": p in common, "great": base[p]["great"],
+                          "hybrid alone": {k: base[p]["ranking"][k] for k in ("ndcg@3", "p@3_great")}}
+        for r in ran:
+            m = r.per_profile.get(p, {}).get("metrics")
+            per_profile[p][f"+ {r.variant.name}"] = {k: m[k] for k in ("ndcg@3", "p@3_great")} if m else None
+    return {"profiles": common, "excluded": [p for p in pids if p not in common],
+            "not_run": [r.variant.name for r in runs if r not in ran], "rows": rows, "per_profile": per_profile}
+
+
 def stability(runs: list[VariantRun], split: str) -> dict[str, Any]:
     per = []
     for pid, row in runs[0].per_profile.items():
@@ -238,8 +296,12 @@ def agreement(reasons: list[dict], mine: dict[str, dict[str, str]]) -> dict[str,
         return {"n": 0}
     out: dict[str, Any] = {"n": len(pairs)}
     for k in ("supports", "relevant"):
-        a, b = [j[k] for j, _ in pairs], [m[k] for _, m in pairs]
-        out[k] = {"agreement": M.percent_agreement(a, b), "kappa": M.cohen_kappa(a, b)}
+        judge, mine_k = [j[k] for j, _ in pairs], [m[k] for _, m in pairs]
+        top_share = M.majority_share(judge + mine_k)
+        out[k] = {"agreement": M.percent_agreement(judge, mine_k), "kappa": M.cohen_kappa(judge, mine_k),
+                  "prevalence_mine": M.distribution(mine_k), "prevalence_judge": M.distribution(judge),
+                  "majority_share": top_share,
+                  "kappa_meaningful": top_share is not None and top_share <= M.KAPPA_MAX_PREVALENCE}
     return out
 
 
@@ -294,25 +356,17 @@ def markdown(result: dict[str, Any]) -> str:
         for m, r in b["retrieval"].items():
             lines.append(f"| {m} | {_f(r['recall@12'])} | {_f(r['recall@20'])} | {_f(r['judged@20'], True)} "
                          f"| {r['profiles_with_great']} |")
-        lines += ["", "### Ranking", "",
-                  "| Ranking | NDCG@3 | NDCG@10 | P@3 (>=1) | P@3 (=2) | judged@10 | profiles |",
-                  "|---|---|---|---|---|---|---|"]
-        r = b["ranking"]
-        lines.append(f"| hybrid alone | {_f(r['ndcg@3'])} | {_f(r['ndcg@10'])} | {_f(r['p@3'])} | "
-                     f"{_f(r['p@3_great'])} | {_f(r['judged@10'], True)} | {b['profiles']} |")
-        for v in s["variants"]:
-            lines.append(f"| + {v['variant']} | {_f(v['ndcg@3'])} | {_f(v['ndcg@10'])} | {_f(v['p@3'])} | "
-                         f"{_f(v['p@3_great'])} | {_f(v['judged@10'], True)} | {v['profiles']}"
-                         + (f" ({v['status']})" if v["status"] != "ok" else "") + " |")
+        lines += _ranking_section(s["ranking"])
         lines += ["", "### Reasons, grounding, cost", "",
-                  "| Variant | grounding (all) | grounding (shown) | judge: supports yes / partial / no | "
+                  "On every profile each variant completed (n), so not comparable across rows when n differs.", "",
+                  "| Variant | n | grounding (all) | grounding (shown) | judge: supports yes / partial / no | "
                   "relevant | jobs lost | tokens in/out per profile | LLM s per profile |",
-                  "|---|---|---|---|---|---|---|---|"]
+                  "|---|---|---|---|---|---|---|---|---|"]
         for v in s["variants"]:
             j = v["judge"]
             sup = (f"{_f(j.get('supports_yes'), True)} / {_f(j.get('supports_partial'), True)} / "
                    f"{_f(j.get('supports_no'), True)} (n={j.get('judged', 0)})")
-            lines.append(f"| {v['variant']} | {_f(v['grounding_all']['pass_rate'], True)} | "
+            lines.append(f"| {v['variant']} | {v['profiles']} | {_f(v['grounding_all']['pass_rate'], True)} | "
                          f"{_f(v['grounding_shown']['pass_rate'], True)} | {sup} | {_f(j.get('relevant'), True)} | "
                          f"{v['jobs_lost']} | {_n(v['prompt_tokens_per_profile'])} / "
                          f"{_n(v['completion_tokens_per_profile'])} | "
@@ -323,12 +377,45 @@ def markdown(result: dict[str, Any]) -> str:
                       f"mean top-3 overlap {_f(st['mean_top3_overlap'])}."]
         ag = s.get("agreement")
         if ag and ag.get("n"):
-            lines += ["", f"Judge vs your labels ({ag['n']} reasons): supports agreement "
-                      f"{_f(ag['supports']['agreement'], True)} (kappa {_f(ag['supports']['kappa'])}), "
-                      f"relevant agreement {_f(ag['relevant']['agreement'], True)} "
-                      f"(kappa {_f(ag['relevant']['kappa'])})."]
+            lines += ["", f"### Judge vs your labels ({ag['n']} reasons)", "",
+                      "| Question | agreement | kappa | your labels | judge |", "|---|---|---|---|---|"]
+            for k in ("supports", "relevant"):
+                a = ag[k]
+                kappa = _f(a["kappa"]) + ("" if a["kappa_meaningful"] else
+                                          f" (not meaningful: one class is {_f(a['majority_share'], True)})")
+                lines.append(f"| {k} | {_f(a['agreement'], True)} | {kappa} | {_prevalence(a['prevalence_mine'])} "
+                             f"| {_prevalence(a['prevalence_judge'])} |")
+        if result["meta"].get("incomplete"):
+            lines += ["", "Incomplete runs: " + " · ".join(result["meta"]["incomplete"])]
         lines.append("")
     return "\n".join(lines)
+
+
+def _prevalence(dist: dict) -> str:
+    return ", ".join(f"{c} {_f(v, True)}" for c, v in dist.items())
+
+
+def _ranking_section(rc: dict[str, Any]) -> list[str]:
+    n = len(rc["profiles"])
+    lines = ["", "### Ranking", "",
+             f"All rows on the same {n} profiles (those every variant completed)"
+             + (f"; left out: {', '.join(rc['excluded'])}" if rc["excluded"] else "")
+             + (f"; no results at all: {', '.join(rc['not_run'])}" if rc["not_run"] else "") + ".", "",
+             "| Ranking | n | NDCG@3 | NDCG@10 | P@3 (>=1) | P@3 (=2) | judged@10 |", "|---|---|---|---|---|---|---|"]
+    for r in rc["rows"]:
+        status = f" ({r['status']})" if r.get("status", "ok") != "ok" else ""
+        lines.append(f"| {r['name']}{status} | {r['n']} | {_f(r['ndcg@3'])} | {_f(r['ndcg@10'])} | {_f(r['p@3'])} | "
+                     f"{_f(r['p@3_great'])} | {_f(r['judged@10'], True)} |")
+    names = [r["name"] for r in rc["rows"]]
+    lines += ["", "Per profile: NDCG@3 (label-2 jobs in the top 3). * = not in the comparison above.", "",
+              "| Profile | 2s labelled | " + " | ".join(names) + " |", "|---|---|" + "---|" * len(names)]
+    for p, row in rc["per_profile"].items():
+        cells = []
+        for name in names:
+            m = row.get(name)
+            cells.append("-" if not m else f"{_f(m['ndcg@3'])} ({round((m['p@3_great'] or 0) * 3)}/3)")
+        lines.append(f"| {p}{'' if row['in_comparison'] else ' *'} | {row['great']} | " + " | ".join(cells) + " |")
+    return lines
 
 
 def git_version() -> str:
@@ -438,8 +525,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{v.name}: {len(run.per_profile)} profiles, status {run.status}"
               + (f", missing {', '.join(run.missing)}" if run.missing else ""))
         runs.append(run)
-    stab_runs = [runs[0]] + [run_variant(variants[0], profiles, snapshot, labels, llm_for, rerank_n=args.rerank_n,
-                                         sample=i) for i in range(1, max(args.stability, 1))]
+    stab_runs = [runs[0]]
+    for i in range(1, max(args.stability, 1)):
+        stab_runs.append(run_variant(variants[0], profiles, snapshot, labels, llm_for, rerank_n=args.rerank_n,
+                                     sample=i))
+        print(f"{stab_runs[-1].label}: {len(stab_runs[-1].per_profile)} profiles, status {stab_runs[-1].status}")
+    incomplete = [line for r in runs + stab_runs[1:] if (line := offline_summary(r))]
+    for line in incomplete:
+        print(line)
 
     base = baseline_rows(profiles, snapshot, labels)
     main_reasons = [r for row in runs[0].per_profile.values() for r in row["reasons"]]
@@ -456,12 +549,13 @@ def main(argv: list[str] | None = None) -> int:
                  "judge": None if args.no_judge else judge_spec, "offline": args.offline,
                  "snapshot": f"{snapshot.get('created')} ({snapshot.get('active_jobs')} active jobs)",
                  "variants": [v.name for v in variants],
-                 "cache": {"entries": len(store.entries)}},
+                 "cache": {"entries": len(store.entries)}, "incomplete": incomplete},
         "splits": {},
     }
     for split in splits:
         result["splits"][split] = {
             "baseline": summarize_baseline(base, split),
+            "ranking": ranking_comparison(base, runs, split),
             "variants": [summarize_variant(r, split) for r in runs],
             "stability": stability(stab_runs, split) if len(stab_runs) > 1 else None,
             "agreement": agreement([r for r in main_reasons
