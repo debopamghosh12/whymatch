@@ -1,0 +1,68 @@
+# Production: one EC2 instance (t3.small: 2 GB RAM + 2 GB swap), Telegram bot in polling mode.
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Reads .env from this directory (copy of .env.prod.example, filled in). See DEPLOY_AWS.md.
+#
+# Memory: limits add up to 1.75 GB of RAM, leaving room for the OS. The worker's limit
+# covers the nightly ingest + embed (scripts/cron_nightly.sh), which runs inside the worker
+# container next to the worker's own copy of the model; swap absorbs short peaks.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app: &app
+  build: .
+  image: whymatch-app:latest
+  env_file: .env
+  restart: unless-stopped
+  logging: *logging
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    # No "ports:": the database is reachable only on the compose network (host "db").
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+    mem_limit: 512m
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  bot:
+    <<: *app
+    command: ["python", "scripts/bot.py"]
+    environment:
+      TELEGRAM_MODE: polling
+    mem_limit: 256m
+    memswap_limit: 512m
+
+  worker:
+    <<: *app
+    command: ["python", "scripts/worker.py"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      EMBED_BACKEND: local
+      # t3.small has 2 vCPUs
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    mem_limit: 1g
+    memswap_limit: 2g
+
+volumes:
+  pgdata:

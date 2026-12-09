@@ -10,3 +10,6 @@ __pycache__
 .pytest_cache
 tests
 evals
+*.dump
+logs
+docs

@@ -5,7 +5,7 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL + pgvector](https://img.shields.io/badge/PostgreSQL_16-pgvector-4169E1?logo=postgresql&logoColor=white)
-![tests](https://img.shields.io/badge/tests-696_passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-719_passing-brightgreen)
 
 <p align="center">
   <img src="docs/images/telegram-match.png" alt="A WhyMatch match in Telegram" width="380">
