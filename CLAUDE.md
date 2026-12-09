@@ -99,7 +99,21 @@ as labelled fillers, and on Groq's 8k TPM free tier each re-ask costs a rate-lim
 Results cached in `llm_rerank_cache` by (profile_hash, job_id, prompt_version); new prompt
 wording = new prompt file + version. LLM via `app/llm/` (`LLM_PROVIDER`, REST adapters, no SDK).
 
+Bot (`app/bot/`): `core.py` is Telegram-free (events in, `Response`s out; state in `users.state`);
+`telegram_app.py` is the python-telegram-bot adapter (polling or webhook by `TELEGRAM_MODE`).
+Nothing is stored before the consent button. Resume: pypdf -> contact details redacted -> one LLM
+call (`prompts/resume_extract_v1.txt`). Free text -> `agent.py`: exactly one LLM call per message
+(`prompts/agent_v1.txt`), at most one tool, tools run in code (explain_match shows the stored grounded
+reasons, never new LLM text); last 10 turns + rolling summary in `agent_memory`, folded by that same call.
+`/matches` -> `match_requests` queue (`queue.py`, claim = FOR UPDATE SKIP LOCKED, on-demand before
+nightly, 3/day per user); `scripts/worker.py` runs the engine with already-delivered jobs excluded and
+sends via `Notifier`; `delivered_matches` is UNIQUE (user_id, job_id). `/delete` also removes the user's
+match_runs and rerank cache rows. Tests: `tests/fakes/fake_telegram.py` (FakeChat) + `FakeNotifier`.
+
 ```bash
+python scripts/bot.py                # terminal 1: the bot (needs TELEGRAM_BOT_TOKEN)
+python scripts/worker.py [--once]    # terminal 2: computes and sends matches
+python scripts/nightly.py [--skip-ingest] [--now]   # cron: ingest+embed, queue morning matches
 python scripts/match_demo.py [--only N] [--no-cache] [--prompt-version rerank_v1|rerank_v2] [-v]   # needs LLM_PROVIDER=gemini|groq + key
 ``` Source tests use saved JSON in `tests/fixtures/`
 via `httpx.MockTransport`; pipeline tests use `tests/fakes/fake_source.py`.

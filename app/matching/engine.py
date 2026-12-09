@@ -252,6 +252,7 @@ def match_profile(
     prompt_version: str = PROMPT_VERSION,
     use_cache: bool = True,
     record_run: bool = True,
+    exclude_job_ids: list[int] | None = None,
 ) -> MatchResult:
     if not conn.autocommit:
         raise ValueError("match_profile needs an autocommit connection (it writes cache rows)")
@@ -262,7 +263,7 @@ def match_profile(
     stats = MatchStats()
     calls_before = len(getattr(llm, "calls", []))
     phash = profile.profile_hash()
-    filters = profile.search_filters()
+    filters = profile.search_filters(exclude_job_ids)
     query = profile.query_text()
 
     # 1-2. retrieve

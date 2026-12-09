@@ -28,6 +28,17 @@ class Settings(BaseSettings):
     llm_rpm: int | None = None  # requests/minute; None: the provider's free-tier default
     llm_tpm: int | None = None  # tokens/minute (estimated); None: the provider's default
 
+    telegram_bot_token: SecretStr | None = None
+    telegram_mode: Literal["polling", "webhook"] = "polling"
+    telegram_webhook_url: str | None = None  # public https URL Telegram posts to (webhook mode)
+    telegram_webhook_secret: SecretStr | None = None
+    telegram_webhook_port: int = 8443  # local port the webhook server listens on
+
+    on_demand_daily_limit: int = 3  # /matches requests per user per rolling 24 hours
+    worker_poll_s: float = 5.0
+    delivery_time: str = "08:00"  # nightly matches are sent from this local time
+    delivery_timezone: str = "Asia/Kolkata"
+
 
 @lru_cache
 def get_settings() -> Settings:

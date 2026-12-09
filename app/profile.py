@@ -1,4 +1,4 @@
-"""What a user wants. In-memory for now; persistence comes later."""
+"""What a user wants. Stored per Telegram user in profiles.profile (app/bot/store.py)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ Seniority = Literal["intern", "entry", "mid", "senior", "staff_plus", "unknown"]
 JobFunction = Literal["engineering", "data_ml", "product", "design", "recruiting",
                       "sales", "marketing", "ops", "support", "other"]
 
-YEARS_SLACK = 2  # a job asking for up to years_exp + 2 years is still worth showing
+YEARS_SLACK = 2
+_ADDED_LATER = ("remote_only",)  # a job asking for up to years_exp + 2 years is still worth showing
 
 
 class MinPay(BaseModel):
@@ -33,6 +34,7 @@ class Profile(BaseModel):
     years_exp: float = Field(default=0, ge=0, le=50)
     countries: list[str] = Field(default_factory=list, max_length=20, description="ISO 3166-1 alpha-2")
     remote_ok: bool = False
+    remote_only: bool = False  # "no onsite/hybrid jobs"
     seniority: list[Seniority] = Field(default_factory=list)
     include_unknown_seniority: bool = False
     functions: list[JobFunction] = Field(default_factory=lambda: ["engineering", "data_ml"])
@@ -59,7 +61,10 @@ class Profile(BaseModel):
 
     def profile_hash(self) -> str:
         """Stable across field order; any change to the profile gives a new hash."""
-        return hashlib.sha256(self.model_dump_json().encode("utf-8")).hexdigest()[:32]
+        # fields added later are left out while at their default, so hashes (and the rerank
+        # cache keyed by them) of profiles from before the field existed stay the same
+        exclude = {name for name in _ADDED_LATER if getattr(self, name) == type(self).model_fields[name].default}
+        return hashlib.sha256(self.model_dump_json(exclude=exclude).encode("utf-8")).hexdigest()[:32]
 
     def query_text(self, max_skills: int = 6) -> str:
         return " ".join([*self.target_roles, *self.skills[:max_skills]])
@@ -68,10 +73,12 @@ class Profile(BaseModel):
         return [d.split(":", 1)[1].strip() for d in self.dealbreakers
                 if d.lower().startswith("company:") and d.split(":", 1)[1].strip()]
 
-    def search_filters(self) -> SearchFilters:
+    def search_filters(self, exclude_job_ids: list[int] | None = None) -> SearchFilters:
         return SearchFilters(
             countries=self.countries or None,
-            remote_ok=self.remote_ok,
+            remote_ok=self.remote_ok or self.remote_only,
+            remote_only=self.remote_only,
+            exclude_job_ids=exclude_job_ids or None,
             seniority=self.seniority or None,
             include_unknown_seniority=self.include_unknown_seniority,
             include_stretch_roles="entry" in self.seniority,
@@ -87,7 +94,9 @@ class Profile(BaseModel):
             f"Skills: {', '.join(self.skills) or '(none given)'}",
             f"Years of experience: {self.years_exp:g}",
             f"Seniority wanted: {', '.join(self.seniority) or 'any'}",
-            f"Locations: {', '.join(self.countries) or 'any'}" + (" (remote also OK)" if self.remote_ok else ""),
+            f"Locations: {', '.join(self.countries) or 'any'}" + (
+                " (remote only, no onsite or hybrid)" if self.remote_only
+                else " (remote also OK)" if self.remote_ok else ""),
         ]
         if self.min_pay:
             lines.append(f"Minimum pay: {self.min_pay.describe()}")

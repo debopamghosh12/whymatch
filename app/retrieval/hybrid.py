@@ -60,6 +60,7 @@ class SearchFilters:
     max_years_exp: int | None = None
     max_age_days: int | None = None
     exclude_companies: Sequence[str] | None = None
+    exclude_job_ids: Sequence[int] | None = None  # e.g. already delivered; their groups too
     max_ghost_score: float = DEFAULT_MAX_GHOST
 
     def __post_init__(self) -> None:
@@ -118,6 +119,10 @@ WITH filtered AS MATERIALIZED (
             OR COALESCE(j.posted_at, j.first_seen_at) >= now() - make_interval(days => %(max_age_days)s::int)
       )
       AND (%(exclude)s::text[] IS NULL OR NOT (lower(j.company) = ANY(%(exclude)s::text[])))
+      AND (%(exclude_ids)s::bigint[] IS NULL OR NOT (
+            j.id = ANY(%(exclude_ids)s::bigint[])
+            OR j.group_id IN (SELECT x.group_id FROM jobs x
+                              WHERE x.id = ANY(%(exclude_ids)s::bigint[]) AND x.group_id IS NOT NULL)))
 ),
 text_hits AS (
     -- specific terms decide the order; generic ones ("engineer") only break ties
@@ -218,6 +223,7 @@ def hybrid_search(
         "max_years": filters.max_years_exp,
         "max_age_days": filters.max_age_days,
         "exclude": _array(filters.exclude_companies, lower=True),
+        "exclude_ids": [int(i) for i in filters.exclude_job_ids] if filters.exclude_job_ids else None,
         "text_all": prepared.text_all,
         "text_required": prepared.text_required,
         "text_k": candidates if use_text else 0,

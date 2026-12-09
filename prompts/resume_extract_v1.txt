@@ -1,0 +1,18 @@
+Read this resume and describe the job the person is looking for next.
+
+RESUME
+$resume
+
+Reply with ONLY this JSON object, no prose and no code fences:
+{"target_roles": ["..."], "skills": ["..."], "years_exp": 0, "student": false, "countries": ["IN"], "remote_ok": false}
+
+- target_roles: 1-3 job titles this person should apply for next, based on their
+  experience and projects (e.g. "Backend developer", "Data scientist"). Use a stated
+  objective if there is one.
+- skills: up to 12 concrete skills from the resume (languages, frameworks, tools),
+  most important first. Only skills the resume actually mentions.
+- years_exp: years of full-time work experience; internships and projects count as 0.
+- student: true if they are still studying or graduated within the last year.
+- countries: ISO 3166-1 alpha-2 codes of where they live or want to work, if stated
+  (e.g. "IN" for India); [] if not stated.
+- remote_ok: true only if the resume says they want or have done remote work.
