@@ -25,6 +25,23 @@ from evals.common import (  # noqa: E402
 )
 
 GRADES = {0: "0 · Not relevant", 1: "1 · Okay", 2: "2 · Great fit"}
+RUBRIC = """Judge each job **only** against the profile on the left, as if it were a real person.
+
+**2 = Great fit.** I'd tell this person to apply today. Right role type, level within reach
+(their years or at most +1), location works, and several of their skills are asked for.
+
+**1 = Okay.** Worth a look, but something's off: one level up, partial skill overlap,
+adjacent role (e.g. data engineer for a backend profile), or location is a stretch.
+
+**0 = Not relevant.** Wrong function, clearly too senior (3+ years above), location
+impossible, or hits a dealbreaker.
+
+**Rules**
+- Don't reward a job just because it's a famous company.
+- Unknown seniority: judge from the description's years/requirements.
+- If unsure between two grades, pick the lower one.
+- Skip (S) only if the description is broken or empty.
+"""
 SCOPES = {"dev-first": "Dev first, then test (recommended)", "dev": "Dev only", "test": "Test only"}
 
 
@@ -41,6 +58,8 @@ def jobs_page() -> None:
         st.error("No label pool yet. Run: python -m evals.build_pool")
         return
     scope = st.sidebar.radio("What to label", list(SCOPES), format_func=SCOPES.get, key="scope")
+    with st.sidebar.expander("How to grade", expanded=True):
+        st.markdown(RUBRIC)
     items = labelling_queue(pool, profiles, scope)
     labels = current_labels(LABELS)
     done = labelled_count(items, labels)
@@ -83,8 +102,8 @@ def jobs_page() -> None:
     if cols[3].button("Skip (S)", shortcut="S", key="skip", use_container_width=True):
         add_label(ep.id, item["job_id"], None, LABELS)
         st.rerun()
-    st.caption("0 = not relevant · 1 = okay, would consider · 2 = great fit, would apply. "
-               "Judge the job for this person, not the posting's quality.")
+    st.caption("2 = apply today · 1 = worth a look, something's off · 0 = not relevant. "
+               "Unsure between two? Pick the lower. Full rubric in the sidebar.")
 
 
 def reasons_page() -> None:

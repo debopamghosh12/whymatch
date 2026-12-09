@@ -266,6 +266,7 @@ def test_label_app_labels_undoes_and_resumes(tmp_path, monkeypatch):
     assert not app.exception
     assert app.subheader[0].value == "Job 11" and "0 / 2 labelled" in app.get("progress")[0].proto.text
     assert not any("fit" in m.value.lower() and "score" in m.value.lower() for m in app.markdown)  # no scores
+    assert any("If unsure between two grades, pick the lower one" in m.value for m in app.sidebar.markdown)
     app.button(key="g2").click().run()
     assert common.current_labels(tmp_path / "labels.jsonl") == {("d01", 11): 2}
     assert app.subheader[0].value == "Job 12"
