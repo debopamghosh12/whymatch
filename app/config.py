@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
     llm_model: str | None = None  # None: the provider's default (see app/llm/)
+    # per-step overrides (None: llm_model). Groq's free-tier limits are per model.
+    llm_model_rerank: str | None = None
+    llm_model_agent: str | None = None
+    llm_model_resume: str | None = None
+    rerank_n: int = 12  # jobs the LLM re-ranks per match run
+    rerank_batch_size: int = 5
     llm_timeout_s: float = 60.0
     llm_rpm: int | None = None  # requests/minute; None: the provider's free-tier default
     llm_tpm: int | None = None  # tokens/minute (estimated); None: the provider's default

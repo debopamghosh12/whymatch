@@ -18,12 +18,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.bot.questions import parse_country
 from app.llm.base import LLMClient, LLMError
+from app.matching.dealbreakers import describe_dealbreaker
 from app.matching.engine import PROMPTS_DIR
 from app.profile import MinPay, Profile, Seniority
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "agent_v1"
+PROMPT_VERSION = "agent_v2"  # v2: city:/title: dealbreaker forms
 MAX_TURNS = 10
 TURN_CHARS = 300
 SUMMARY_CHARS = 600
@@ -64,18 +65,19 @@ class PreferenceChanges(BaseModel):
         data = profile.model_dump()
         notes: list[str] = []
 
-        def merge(field: str, add: list[str] | None, remove: list[str] | None, label: str) -> None:
+        def merge(field: str, add: list[str] | None, remove: list[str] | None, label: str,
+                  show=lambda v: v) -> None:
             current = list(data[field])
             lowered = {v.lower() for v in current}
             for v in add or []:
                 if v.strip() and v.strip().lower() not in lowered:
                     current.append(v.strip())
                     lowered.add(v.strip().lower())
-                    notes.append(f"added {label}: {v.strip()}")
+                    notes.append(f"added {label}: {show(v.strip())}")
             drop = {v.strip().lower() for v in remove or []}
             if drop:
                 kept = [v for v in current if v.lower() not in drop]
-                notes.extend(f"removed {label}: {v}" for v in current if v.lower() in drop)
+                notes.extend(f"removed {label}: {show(v)}" for v in current if v.lower() in drop)
                 current = kept
             data[field] = current
 
@@ -83,7 +85,7 @@ class PreferenceChanges(BaseModel):
             data["target_roles"] = self.target_roles
             notes.append(f"roles: {', '.join(self.target_roles)}")
         merge("skills", self.add_skills, self.remove_skills, "skill")
-        merge("dealbreakers", self.add_dealbreakers, self.remove_dealbreakers, "dealbreaker")
+        merge("dealbreakers", self.add_dealbreakers, self.remove_dealbreakers, "dealbreaker", describe_dealbreaker)
         if self.years_exp is not None:
             data["years_exp"] = self.years_exp
             notes.append(f"experience: {self.years_exp:g} years")

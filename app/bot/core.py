@@ -98,6 +98,7 @@ class BotCore:
     daily_limit: int = 3
     provider_name: str = "an AI model provider"
     pdf_reader: Callable[[bytes], str] = pdf_to_text
+    resume_llm: LLMClient | None = None  # LLM_MODEL_RESUME; None: same as llm
 
     # --- entry point -------------------------------------------------------------
 
@@ -192,7 +193,7 @@ class BotCore:
         return r.say(chat, "That button is from an old question. /edit to change your profile.")
 
     def _save_new_profile(self, conn, user: store.User, draft: dict[str, Any], resume_text: str | None,
-                          r: Response) -> Response:
+                          r: Response, show_profile: bool = True) -> Response:
         try:
             profile = build_profile(draft)
         except ValidationError:
@@ -201,7 +202,8 @@ class BotCore:
             return self._ask(user.chat_id, QUESTIONS[0], r, "Something was missing, let's go through it again.")
         store.save_profile(conn, user.id, profile, resume_text)
         store.set_state(conn, user.id, {})
-        return r.say(user.chat_id, "Your profile is saved ✅\n\n" + format_profile(profile)
+        shown = "\n\n" + format_profile(profile) if show_profile else ""  # resume path: just confirmed it
+        return r.say(user.chat_id, "Your profile is saved ✅" + shown
                      + "\n\nI'll send new matches every morning. Want some now?", FIND_BUTTON)
 
     def _show_draft(self, chat_id: int, draft: dict[str, Any], r: Response, intro: str | None = None) -> Response:
@@ -209,13 +211,12 @@ class BotCore:
             text = format_profile(build_profile(draft))
         except ValidationError:
             text = esc(draft)
-        if draft.get("remote_ok") is None:  # the resume didn't say: ask before confirming
-            text = text.replace("<b>Remote:</b> no", "<b>Remote:</b> ?")
-            buttons = [[Button("Yes", "rm:yes"), Button("No", "rm:no")]]
-            text += "\n\n<b>Open to remote jobs?</b>"
-        else:
-            buttons = [[Button("👍 Looks right", "ok"), Button("✏️ Edit", "edit")]]
-        return r.say(chat_id, (intro or "Here's what I got from your resume:") + "\n\n" + text, buttons)
+        if draft.get("remote_ok") is None:  # the resume didn't say: ask first, show the profile after
+            lead = f"{intro}\n\n" if intro else "I've read your resume. One question first:\n\n"
+            return r.say(chat_id, lead + "<b>Open to remote jobs?</b>",
+                         [[Button("Yes", "rm:yes"), Button("No", "rm:no")]])
+        return r.say(chat_id, (intro or "Here's what I got from your resume:") + "\n\n" + text,
+                     [[Button("👍 Looks right", "ok"), Button("✏️ Edit", "edit")]])
 
     def _set_draft_remote(self, conn, user: store.User, value: bool, r: Response) -> Response:
         draft = {**user.state["draft"], "remote_ok": value}
@@ -236,7 +237,7 @@ class BotCore:
             return r.say(user.chat_id, "Please send your resume as a PDF file.")
         try:
             resume_text = clean_resume(self.pdf_reader(event.data))
-            draft = extract_profile(self.llm, resume_text)
+            draft = extract_profile(self.resume_llm or self.llm, resume_text)
         except ResumeError as exc:
             return r.say(user.chat_id, str(exc), [[Button("✍️ Answer 5 quick questions", "m:q")]])
         except LLMError:
@@ -311,7 +312,8 @@ class BotCore:
             r.replace_buttons = []
             if state["draft"].get("remote_ok") is None:
                 return self._show_draft(chat, state["draft"], r, "One more thing first.")
-            return self._save_new_profile(conn, user, state["draft"], state.get("resume_text"), r)
+            return self._save_new_profile(conn, user, state["draft"], state.get("resume_text"), r,
+                                          show_profile=False)
         if data in ("rm:yes", "rm:no"):
             if not self._awaiting_confirm(user):
                 r.toast = "That button has expired"
@@ -381,7 +383,9 @@ class BotCore:
         chat = user.chat_id
         if store.get_profile(conn, user.id) is None:
             return self._need_profile(conn, user, r)
-        pending = queue.pending(conn, user.id, "on_demand")
+        pending = queue.pending_request(conn, user.id, "on_demand")
+        if pending is not None and pending[1] == "running":
+            return r.say(chat, "Working on your matches now. They'll arrive here in a few minutes.")
         if pending is None and queue.on_demand_count(conn, user.id) >= self.daily_limit:
             return r.say(chat, f"You've used your {self.daily_limit} searches for today. New matches still "
                          "arrive every morning" + (" once you /resume." if user.paused else "."))

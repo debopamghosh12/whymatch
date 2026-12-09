@@ -4,22 +4,27 @@
   2. hybrid search, top `candidates` (30)
   3. drop jobs hitting a keyword dealbreaker, and collapse near-identical postings of
      the same company (e.g. "SDE Intern" and "SDE I" with the same text)
-  4. LLM re-rank the first `rerank_n` (20) survivors in batches of `batch_size` (5);
-     cached per (profile_hash, job_id, prompt_version)
+  4. LLM re-rank the first `rerank_n` (RERANK_N = 12) survivors in batches of `batch_size` (5);
+     cached per (profile_hash, job_id, prompt_version, model). The LLM sees the focused job text
+     (focus.py: requirements/responsibilities, ~800 tokens) for rerank_v4+. A batch that fails
+     even after the LLM client's retry, or omits jobs, is re-run one job at a time, so no job is lost.
   5. ground every reason's quote in the description (stats for all jobs and, separately,
      for the shown ones: reasons on fit 1-2 jobs are never seen); a job with < 2 grounded reasons
      is re-asked once on its own (unless its fit is already below LOW_FIT)
-  6. jobs with >= 2 grounded reasons, by fit_score (then hybrid score). Jobs below
+  6. jobs with >= 2 grounded reasons, by fit_score (then hybrid score), at most one per
+     company (MAX_PER_COMPANY_SHOWN; retrieval keeps 2 per company). Jobs below
      LOW_FIT are low_confidence and only fill the top `top_k` when fewer than `top_k`
      confident matches exist.
 
-An LLM failure on a batch drops that batch's jobs from this run (counted), it never
-fails the whole run. A run is recorded in match_runs with its stats.
+An LLM failure never fails the whole run; a job only goes unassessed if its own
+one-job call fails too (counted as jobs_lost). A run is recorded in match_runs with its
+stats, including the pool order (pool_ids) used to pick the rerank_n cut.
 """
 
 from __future__ import annotations
 
 import html
+import re
 import logging
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -32,6 +37,9 @@ from app.embeddings.base import Embedder
 from app.llm.base import LLMClient, LLMError
 from app.matching.cache import cache_get, cache_put
 from app.matching.dealbreakers import find_dealbreaker
+from app.display import display_title
+from app.ingest.companies import squash
+from app.matching.focus import focus_description
 from app.matching.grounding import GroundedReason, GroundingStats, JobText, ground_reasons, normalize_text
 from app.matching.schemas import JobAssessment, RerankBatch
 from app.profile import Profile
@@ -40,10 +48,12 @@ from app.retrieval.hybrid import SearchHit, hybrid_search, prepare_query
 logger = logging.getLogger(__name__)
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
-PROMPT_VERSION = "rerank_v2"
+PROMPT_VERSION = "rerank_v4"
+RERANK_N = 12  # jobs re-ranked per run (see scripts/rerank_depth.py for why 12)
+MAX_PER_COMPANY_SHOWN = 1  # retrieval keeps 2 per company; the final list shows 1
 MIN_GROUNDED = 2
 LOW_FIT = 5.0  # fit below this is low confidence
-MAX_JOB_CHARS = 3000  # description text shown to the LLM per job
+MAX_JOB_CHARS = 3000  # description text shown to the LLM per job (v1-v3)
 NEAR_DUPLICATE_JACCARD = 0.7  # same company, this share of identical lines -> one posting
 
 
@@ -51,11 +61,17 @@ NEAR_DUPLICATE_JACCARD = 0.7  # same company, this share of identical lines -> o
 class PromptSpec:
     job_block: str  # "headers" (v1: Title/Company lines) | "attributes" (v2: metadata in the tag)
     require_profile_match: bool
+    template: str | None = None  # prompt file name if not the version itself
+    focused: bool = False  # job text = focus_description (v4) instead of the first MAX_JOB_CHARS
 
 
 PROMPT_SPECS = {
     "rerank_v1": PromptSpec(job_block="headers", require_profile_match=False),
     "rerank_v2": PromptSpec(job_block="attributes", require_profile_match=True),
+    "rerank_v3": PromptSpec(job_block="attributes", require_profile_match=True),  # 2nd person, real concerns
+    # v4: v3 wording; the LLM sees only requirement/responsibility text (~800 tokens/job), titles
+    # without a repeated "(City, Country)"
+    "rerank_v4": PromptSpec(job_block="attributes", require_profile_match=True, template="rerank_v3", focused=True),
 }
 
 
@@ -81,6 +97,24 @@ class Match:
     low_confidence: bool = False
 
 
+CLAIM_MAX_WORDS = 15
+_THIRD_PERSON = re.compile(r"\b(the )?candidate'?s?\b", re.I)
+
+
+@dataclass
+class ClaimStyle:
+    """How the kept reasons' claims read (rerank_v3 asks for 2nd person, < 15 words)."""
+    kept: int = 0
+    third_person: int = 0  # says "candidate"
+    over_15_words: int = 0
+
+    def add(self, reasons) -> None:
+        for r in reasons:
+            self.kept += 1
+            self.third_person += bool(_THIRD_PERSON.search(r.claim))
+            self.over_15_words += len(r.claim.split()) >= CLAIM_MAX_WORDS
+
+
 @dataclass
 class MatchStats:
     retrieved: int = 0
@@ -89,22 +123,32 @@ class MatchStats:
     reranked: int = 0
     cache_hits: int = 0
     llm_calls: int = 0
-    llm_failed_batches: int = 0
+    llm_failed_batches: int = 0  # calls that failed even after the client's JSON retry
     llm_missing_jobs: int = 0  # asked about, but absent from the LLM's reply
+    llm_structured_calls: int = 0  # calls where the provider enforced the JSON schema
+    batch_fallbacks: int = 0  # batches re-run one job at a time
+    fallback_jobs: int = 0  # jobs re-asked alone because their batch failed / skipped them
+    jobs_lost: int = 0  # re-ranked jobs with no assessment at all (target: 0)
+    pool_ids: list[int] = field(default_factory=list)  # candidate order before the rerank_n cut
     eligible: int = 0  # jobs with >= MIN_GROUNDED grounded reasons
     eligible_confident: int = 0
     low_confidence_shown: int = 0
+    company_capped: int = 0  # good matches skipped: their company was already in the top list
     reask_skipped_low_fit: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
     llm_latency_ms: int = 0
     grounding: GroundingStats = field(default_factory=GroundingStats)  # every re-ranked job
     grounding_shown: GroundingStats = field(default_factory=GroundingStats)  # returned matches only
+    claims_all: ClaimStyle = field(default_factory=lambda: ClaimStyle())  # kept reasons, eligible jobs
+    claims_shown: ClaimStyle = field(default_factory=lambda: ClaimStyle())
 
     def as_dict(self) -> dict:
         d = asdict(self)
         d["grounding"] = self.grounding.as_dict()
         d["grounding_shown"] = self.grounding_shown.as_dict()
+        d["claims_all"] = asdict(self.claims_all)
+        d["claims_shown"] = asdict(self.claims_shown)
         return d
 
 
@@ -121,8 +165,10 @@ class MatchResult:
 
 
 def load_prompt(version: str = PROMPT_VERSION) -> tuple[Template, Template]:
-    main = (PROMPTS_DIR / f"{version}.txt").read_text(encoding="utf-8")
-    retry = (PROMPTS_DIR / f"{version}_retry.txt").read_text(encoding="utf-8")
+    spec = PROMPT_SPECS.get(version)
+    name = spec.template if spec and spec.template else version
+    main = (PROMPTS_DIR / f"{name}.txt").read_text(encoding="utf-8")
+    retry = (PROMPTS_DIR / f"{name}_retry.txt").read_text(encoding="utf-8")
     return Template(main), Template(retry)
 
 
@@ -147,17 +193,19 @@ def _where(h: SearchHit) -> str:
     return (h.group_locations or h.location or "not stated") + (" (remote)" if h.is_remote else "")
 
 
-def _job_block(c: Candidate, style: str) -> str:
+def _job_block(c: Candidate, spec: PromptSpec) -> str:
     h = c.hit
-    if style == "attributes":
+    if spec.job_block == "attributes":
         def attr(value: str) -> str:
             return html.escape(value, quote=True)
 
+        title = display_title(h.title, h.group_locations or h.location, h.country) if spec.focused else h.title
+        text = focus_description(c.description) if spec.focused else trim_description(c.description)
         return "\n".join([
-            f'<job id="{h.id}" title="{attr(h.title)}" company="{attr(h.company)}" '
+            f'<job id="{h.id}" title="{attr(title)}" company="{attr(h.company)}" '
             f'location="{attr(_where(h))}" level="{attr(_level(h))}">',
             "QUOTABLE JOB TEXT:",
-            trim_description(c.description),
+            text,
             "</job>",
         ])
     return "\n".join([
@@ -179,7 +227,7 @@ def build_prompt(profile: Profile, batch: list[Candidate], templates: tuple[Temp
     prompt = main.substitute(
         profile=profile.describe(),
         job_count=len(batch),
-        jobs="\n\n".join(_job_block(c, spec.job_block) for c in batch),
+        jobs="\n\n".join(_job_block(c, spec) for c in batch),
         job_ids=", ".join(str(c.id) for c in batch),
     )
     if failed_quotes is not None:
@@ -235,6 +283,67 @@ def _ask(llm: LLMClient, prompt: str, batch: list[Candidate], stats: MatchStats)
     return got
 
 
+def rerank(llm: LLMClient, todo: list[Candidate], batch_size: int, prompt_for, stats: MatchStats
+           ) -> dict[int, JobAssessment]:
+    """Assess every job in `todo`; jobs a batch call fails on or leaves out are re-asked one at a time."""
+    out: dict[int, JobAssessment] = {}
+    for i in range(0, len(todo), batch_size):
+        batch = todo[i:i + batch_size]
+        out.update(_ask(llm, prompt_for(batch), batch, stats))
+        missing = [c for c in batch if c.id not in out]
+        if missing and len(batch) > 1:
+            stats.batch_fallbacks += 1
+            stats.fallback_jobs += len(missing)
+            logger.warning("re-asking %d job(s) one at a time after a failed/partial batch", len(missing))
+            for c in missing:
+                out.update(_ask(llm, prompt_for([c]), [c], stats))
+    stats.jobs_lost = sum(c.id not in out for c in todo)
+    return out
+
+
+def pick_top(scored: list[Match], top_k: int, per_company: int = MAX_PER_COMPANY_SHOWN) -> tuple[list[Match], int]:
+    """Best `top_k` from fit-sorted matches: confident ones first, low-confidence only to fill,
+    at most `per_company` per company. Returns (matches, jobs skipped for the company cap)."""
+    picked: list[Match] = []
+    per: dict[str, int] = {}
+    capped = 0
+    for pool in ([m for m in scored if not m.low_confidence], [m for m in scored if m.low_confidence]):
+        for m in pool:
+            if len(picked) >= top_k:
+                break
+            key = squash(m.hit.company)
+            if per.get(key, 0) >= per_company:
+                capped += 1
+                continue
+            per[key] = per.get(key, 0) + 1
+            picked.append(m)
+    return picked, capped
+
+
+def build_pool(conn: psycopg.Connection, embedder: Embedder, profile: Profile, stats: MatchStats, *,
+               candidates: int = 30, exclude_job_ids: list[int] | None = None) -> list[Candidate]:
+    """Steps 1-3: hybrid search, keyword dealbreakers, same-company near-duplicates.
+    The result is in retrieval order (what the rerank_n cut is taken from)."""
+    hits = hybrid_search(conn, embedder, profile.query_text(), profile.search_filters(exclude_job_ids),
+                         limit=candidates)
+    stats.retrieved = len(hits)
+    texts = _load_jobs(conn, [h.id for h in hits])
+    pool: list[Candidate] = []
+    for h in hits:
+        description, content_hash = texts.get(h.id, ("", ""))
+        hit = find_dealbreaker(profile.dealbreakers, title=h.title, company=h.company, description=description,
+                               location=h.group_locations or h.location, is_remote=h.is_remote)
+        if hit:
+            stats.dealbreaker_dropped.append(
+                {"job_id": h.id, "title": h.title, "company": h.company, "rule": hit.rule,
+                 "evidence": hit.evidence})
+            continue
+        pool.append(Candidate(h, description, content_hash))
+    pool, stats.near_duplicates_collapsed = collapse_near_duplicates(pool)
+    stats.pool_ids = [c.id for c in pool]
+    return pool
+
+
 def _is_low(a: JobAssessment) -> bool:
     return a.fit_score < LOW_FIT or a.low_confidence
 
@@ -247,7 +356,7 @@ def match_profile(
     *,
     top_k: int = 3,
     candidates: int = 30,
-    rerank_n: int = 20,
+    rerank_n: int = RERANK_N,
     batch_size: int = 5,
     prompt_version: str = PROMPT_VERSION,
     use_cache: bool = True,
@@ -266,23 +375,8 @@ def match_profile(
     filters = profile.search_filters(exclude_job_ids)
     query = profile.query_text()
 
-    # 1-2. retrieve
-    hits = hybrid_search(conn, embedder, query, filters, limit=candidates)
-    stats.retrieved = len(hits)
-    texts = _load_jobs(conn, [h.id for h in hits])
-
-    # 3. dealbreakers, near-duplicates
-    pool: list[Candidate] = []
-    for h in hits:
-        description, content_hash = texts.get(h.id, ("", ""))
-        hit = find_dealbreaker(profile.dealbreakers, title=h.title, company=h.company, description=description)
-        if hit:
-            stats.dealbreaker_dropped.append(
-                {"job_id": h.id, "title": h.title, "company": h.company, "rule": hit.rule,
-                 "evidence": hit.evidence})
-            continue
-        pool.append(Candidate(h, description, content_hash))
-    pool, stats.near_duplicates_collapsed = collapse_near_duplicates(pool)
+    # 1-3. retrieve, dealbreakers, near-duplicates
+    pool = build_pool(conn, embedder, profile, stats, candidates=candidates, exclude_job_ids=exclude_job_ids)
     pool = pool[:rerank_n]
     stats.reranked = len(pool)
 
@@ -292,14 +386,13 @@ def match_profile(
     # 4. re-rank (cache first)
     assessments: dict[int, JobAssessment] = {}
     cached_ids: set[int] = set()
+    model = getattr(llm, "model_name", "unknown")
     if use_cache:
-        assessments = cache_get(conn, phash, prompt_version, {c.id: c.content_hash for c in pool})
+        assessments = cache_get(conn, phash, prompt_version, {c.id: c.content_hash for c in pool}, model=model)
         cached_ids = set(assessments)
         stats.cache_hits = len(cached_ids)
     todo = [c for c in pool if c.id not in cached_ids]
-    for i in range(0, len(todo), batch_size):
-        batch = todo[i:i + batch_size]
-        assessments.update(_ask(llm, prompt_for(batch), batch, stats))
+    assessments.update(rerank(llm, todo, batch_size, prompt_for, stats))
 
     # 5. ground, re-ask once when < MIN_GROUNDED
     def ground(text: JobText, a: JobAssessment, job_stats: GroundingStats) -> list[GroundedReason]:
@@ -344,26 +437,24 @@ def match_profile(
             scored.append(Match(c.hit, a.fit_score, grounded, [x.strip() for x in a.concerns if x.strip()],
                                 from_cache=c.id in cached_ids, reasked=reasked, low_confidence=low))
 
-    model = getattr(llm, "model_name", "unknown")
     if use_cache and fresh:
         cache_put(conn, phash, prompt_version, model, fresh)
 
-    # 6. rank: confident first; low-confidence only to fill up to top_k
+    # 6. rank: confident first; low-confidence only to fill up to top_k; one job per company
     scored.sort(key=lambda m: (-m.fit_score, -m.hit.score, m.hit.id))
-    confident = [m for m in scored if not m.low_confidence]
-    low = [m for m in scored if m.low_confidence]
-    matches = confident[:top_k]
-    if len(matches) < top_k:
-        filler = low[:top_k - len(matches)]
-        stats.low_confidence_shown = len(filler)
-        matches += filler
+    matches, stats.company_capped = pick_top(scored, top_k)
+    stats.low_confidence_shown = sum(m.low_confidence for m in matches)
+    for m in scored:
+        stats.claims_all.add(m.reasons)
     for m in matches:
         stats.grounding_shown.add(per_job[m.hit.id])
+        stats.claims_shown.add(m.reasons)
 
     for call in getattr(llm, "calls", [])[calls_before:]:
         stats.prompt_tokens += call.prompt_tokens or 0
         stats.completion_tokens += call.completion_tokens or 0
         stats.llm_latency_ms += call.latency_ms
+        stats.llm_structured_calls += getattr(call, "structured", False)
 
     run_id = None
     if record_run:

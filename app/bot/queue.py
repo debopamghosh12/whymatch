@@ -61,14 +61,20 @@ def enqueue(conn: psycopg.Connection, user_id: int, kind: str = "on_demand",
     return Enqueued(row[0], queue_position(conn, row[0]), created)
 
 
-def pending(conn: psycopg.Connection, user_id: int, kind: str) -> int | None:
-    """Id of this user's queued or running request of this kind, if any."""
+def pending_request(conn: psycopg.Connection, user_id: int, kind: str) -> tuple[int, str] | None:
+    """(id, status) of this user's queued or running request of this kind, if any."""
     row = conn.execute(
-        """SELECT id FROM match_requests WHERE user_id = %s AND kind = %s
+        """SELECT id, status FROM match_requests WHERE user_id = %s AND kind = %s
            AND status IN ('queued', 'running') ORDER BY id LIMIT 1""",
         (user_id, kind),
     ).fetchone()
-    return row[0] if row else None
+    return (row[0], row[1]) if row else None
+
+
+def pending(conn: psycopg.Connection, user_id: int, kind: str) -> int | None:
+    """Id of this user's queued or running request of this kind, if any."""
+    found = pending_request(conn, user_id, kind)
+    return found[0] if found else None
 
 
 def queue_position(conn: psycopg.Connection, request_id: int) -> int:

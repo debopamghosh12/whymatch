@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
+from app.ingest.companies import display_company
 from app.ingest.geo import infer_country, infer_regions
 from app.ingest.ghost import score_ghost
 from app.ingest.listings import Link, ListingRow, link_listings
@@ -241,6 +242,7 @@ class DerivedStats:
     ghost_flagged: int = 0
     ghost_rescored: int = 0
     classified: int = 0  # rows whose seniority/years/function/regions changed
+    renamed: int = 0  # rows whose company_display changed
 
 
 def refresh_derived(conn: psycopg.Connection, *, now: datetime | None = None) -> DerivedStats:
@@ -250,6 +252,7 @@ def refresh_derived(conn: psycopg.Connection, *, now: datetime | None = None) ->
     """
     stats = DerivedStats()
     stats.classified = _classify_jobs(conn)
+    stats.renamed = _display_names(conn)
     stats.new_reposts, stats.new_grouped = _link_listings(conn)
     stats.ghost_flagged, stats.ghost_rescored = _score_ghosts(conn, now or datetime.now(UTC))
     return stats
@@ -288,6 +291,20 @@ def _classify_jobs(conn: psycopg.Connection) -> int:
                 updates,
             )
     return len(updates)
+
+
+def _display_names(conn: psycopg.Connection) -> int:
+    """Set jobs.company_display from jobs.company (one row per distinct name)."""
+    rows = conn.execute("SELECT DISTINCT company FROM jobs").fetchall()
+    changed = 0
+    with conn.transaction():
+        for (company,) in rows:
+            changed += conn.execute(
+                """UPDATE jobs SET company_display = %s
+                   WHERE company = %s AND company_display IS DISTINCT FROM %s""",
+                (display_company(company), company, display_company(company)),
+            ).rowcount
+    return changed
 
 
 def _link_listings(conn: psycopg.Connection) -> tuple[int, int]:

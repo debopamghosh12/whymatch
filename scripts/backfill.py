@@ -31,6 +31,7 @@ def main() -> int:
         stats = refresh_derived(conn)
     print(f"country set on {countries} row(s)")
     print(f"seniority/years/function/regions updated on {stats.classified} row(s)")
+    print(f"company display names updated on {stats.renamed} row(s)")
     print(f"newly grouped {stats.new_grouped}, newly marked reposts {stats.new_reposts}")
     print(f"ghost re-scored {stats.ghost_rescored}, active with ghost>0: {stats.ghost_flagged}")
     return 0

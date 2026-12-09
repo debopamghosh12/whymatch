@@ -39,7 +39,8 @@ def main(argv: list[str] | None = None) -> int:
     migrate(settings.database_url)
     core = BotCore(
         connect=functools.partial(get_connection, settings.database_url, autocommit=True),
-        llm=get_llm(settings),
+        llm=get_llm(settings, "agent"),
+        resume_llm=get_llm(settings, "resume"),
         daily_limit=settings.on_demand_daily_limit,
         provider_name=PROVIDER_NAMES.get(settings.llm_provider, settings.llm_provider),
     )

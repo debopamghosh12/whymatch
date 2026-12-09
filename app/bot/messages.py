@@ -98,7 +98,7 @@ def format_profile(profile: Profile) -> str:
         ("Level", ", ".join(profile.seniority) or "any"),
         ("Locations", ", ".join(profile.countries) or "anywhere"),
         ("Remote", remote),
-        ("Dealbreakers", "; ".join(profile.dealbreakers) or "none"),
+        ("Dealbreakers", "; ".join(profile.plain_dealbreakers()) or "none"),
     ]
     if profile.min_pay:
         rows.append(("Minimum pay", profile.min_pay.describe()))

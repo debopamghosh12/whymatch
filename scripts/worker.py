@@ -44,10 +44,13 @@ def main(argv: list[str] | None = None) -> int:
     worker = Worker(
         connect=functools.partial(get_connection, settings.database_url, autocommit=True),
         embedder=get_embedder(settings),
-        llm=get_llm(settings),
+        llm=get_llm(settings, "rerank"),
+        rerank_n=settings.rerank_n,
+        batch_size=settings.rerank_batch_size,
         notifier=TelegramNotifier(settings.telegram_bot_token.get_secret_value()),
     )
     log = logging.getLogger("worker")
+    worker.warm_up()  # load the model before taking requests; logs how long it took
     if args.once:
         log.info("processed a request" if worker.run_once() else "queue empty")
         return 0

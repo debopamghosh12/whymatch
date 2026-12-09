@@ -21,7 +21,7 @@ class GeminiClient(BaseLLM):
     http: httpx.Client = field(default_factory=lambda: httpx.Client(timeout=60.0), repr=False)
     temperature: float = 0.2
 
-    def _complete(self, prompt: str) -> Completion:
+    def _complete(self, prompt: str, schema=None) -> Completion:
         data = post_json(
             self.http,
             URL.format(model=self.model),

@@ -27,7 +27,7 @@ class FakeLLM(BaseLLM):
     def scripted(cls, replies: Iterable[str | dict[str, Any]]) -> FakeLLM:
         return cls(script=list(replies))
 
-    def _complete(self, prompt: str) -> Completion:
+    def _complete(self, prompt: str, schema=None) -> Completion:
         self.prompts.append(prompt)
         if self.responder is not None:
             reply = self.responder(prompt)

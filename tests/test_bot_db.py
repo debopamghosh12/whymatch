@@ -510,15 +510,19 @@ def test_commands_while_confirming_keep_the_draft(env):
 def test_remote_question_when_resume_does_not_say(env):
     connect, _ = env
     chat = _resume_draft(connect, {**EXTRACT, "remote_ok": None})
-    assert "<b>Remote:</b> ?" in chat.text and "Open to remote jobs?" in chat.text
+    # the question comes alone; the profile is shown once, after it
+    assert "Open to remote jobs?" in chat.text and "<b>Skills:</b>" not in chat.text
     assert chat.messages[-1].button_labels() == ["Yes", "No"]
     chat.command("matches")  # still guarded, still asking
     assert "Please confirm your profile first" in chat.text and "Open to remote jobs?" in chat.text
     chat.press("ok")  # an old "Looks right" can't skip the question
     assert "Open to remote jobs?" in chat.text
+    shown_before = sum("<b>Skills:</b>" in m.text for m in chat.messages)
     chat.tap("Yes")
     assert "<b>Remote:</b> yes" in chat.text and chat.messages[-1].button_labels() == ["👍 Looks right", "✏️ Edit"]
     chat.tap("Looks right")
+    assert "profile is saved" in chat.text and "<b>Skills:</b>" not in chat.text
+    assert sum("<b>Skills:</b>" in m.text for m in chat.messages) - shown_before == 1
     with connect() as conn:
         profile, _ = store.get_profile(conn, store.get_user(conn, 1001).id)
     assert profile.remote_ok is True

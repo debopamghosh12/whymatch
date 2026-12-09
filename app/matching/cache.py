@@ -1,7 +1,8 @@
 """LLM re-rank cache keyed by (profile_hash, job_id, prompt_version).
 
 The job's content_hash is stored too: if the description changed since, the entry
-is ignored (quotes may no longer match) and overwritten after the new call.
+is ignored (quotes may no longer match) and overwritten after the new call. With
+`model`, only entries written by that model count (comparing models never mixes answers).
 """
 
 from __future__ import annotations
@@ -19,15 +20,17 @@ logger = logging.getLogger(__name__)
 
 
 def cache_get(
-    conn: psycopg.Connection, profile_hash: str, prompt_version: str, jobs: dict[int, str]
+    conn: psycopg.Connection, profile_hash: str, prompt_version: str, jobs: dict[int, str],
+    *, model: str | None = None,
 ) -> dict[int, JobAssessment]:
     """`jobs`: job_id -> current content_hash. Returns the valid cached assessments."""
     if not jobs:
         return {}
     rows = conn.execute(
         """SELECT job_id, job_content_hash, result FROM llm_rerank_cache
-           WHERE profile_hash = %s AND prompt_version = %s AND job_id = ANY(%s)""",
-        (profile_hash, prompt_version, list(jobs)),
+           WHERE profile_hash = %s AND prompt_version = %s AND job_id = ANY(%s)
+             AND (%s::text IS NULL OR model = %s::text)""",
+        (profile_hash, prompt_version, list(jobs), model, model),
     ).fetchall()
     out: dict[int, JobAssessment] = {}
     for job_id, content_hash, result in rows:

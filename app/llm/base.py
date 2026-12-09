@@ -2,7 +2,9 @@
 
 `BaseLLM` holds everything provider-independent: rate limiting, one retry when the
 reply is not valid JSON for the schema, and logging tokens + latency per call.
-Adapters only implement `_complete(prompt) -> Completion`.
+Adapters only implement `_complete(prompt, schema) -> Completion`; an adapter may use the
+schema for provider-enforced structured output (Groq strict json_schema), and the pydantic
+validation here still runs as a second check.
 """
 
 from __future__ import annotations
@@ -51,6 +53,7 @@ class Completion:
     text: str
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    structured: bool = False  # the provider enforced the JSON schema
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,7 @@ class CallRecord:
     completion_tokens: int | None
     latency_ms: int
     ok: bool
+    structured: bool = False
 
 
 @runtime_checkable
@@ -91,17 +95,18 @@ class BaseLLM:
     def model_name(self) -> str:
         return self.model
 
-    def _complete(self, prompt: str) -> Completion:  # pragma: no cover - adapters override
+    def _complete(self, prompt: str, schema: type[BaseModel] | None = None) -> Completion:  # pragma: no cover
         raise NotImplementedError
 
-    def _call(self, prompt: str) -> Completion:
+    def _call(self, prompt: str, schema: type[BaseModel] | None = None) -> Completion:
+        ticket = None
         if self.limiter is not None:
-            self.limiter.acquire(estimated_tokens=len(prompt) // 4 + self.reserve_output_tokens)
+            ticket = self.limiter.acquire(estimated_tokens=len(prompt) // 4 + self.reserve_output_tokens)
         start = self.clock()
         ok = False
         completion: Completion | None = None
         try:
-            completion = self._complete(prompt)
+            completion = self._complete(prompt, schema)
             ok = True
             return completion
         finally:
@@ -112,21 +117,24 @@ class BaseLLM:
                 completion_tokens=completion.completion_tokens if completion else None,
                 latency_ms=latency_ms,
                 ok=ok,
+                structured=bool(completion and completion.structured),
             )
             self.calls.append(record)
+            if self.limiter is not None and record.prompt_tokens is not None:
+                self.limiter.settle(ticket, record.prompt_tokens + (record.completion_tokens or 0))
             logger.info(
                 "llm call model=%s ok=%s prompt_tokens=%s completion_tokens=%s latency_ms=%d",
                 record.model, record.ok, record.prompt_tokens, record.completion_tokens, latency_ms,
             )
 
     def generate_json(self, prompt: str, schema: type[T]) -> T:
-        completion = self._call(prompt)
+        completion = self._call(prompt, schema)
         try:
             return parse_json(completion.text, schema)
         except (ValueError, ValidationError) as exc:
             error = _short_error(exc)
             logger.warning("llm reply invalid for %s, retrying once: %s", schema.__name__, error)
-        retry = self._call(prompt + RETRY_NOTE.format(error=error))
+        retry = self._call(prompt + RETRY_NOTE.format(error=error), schema)
         try:
             return parse_json(retry.text, schema)
         except (ValueError, ValidationError) as exc:

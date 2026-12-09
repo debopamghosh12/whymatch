@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.api.search import get_search_embedder
+from app.config import get_settings
 from app.db import get_connection
 from app.embeddings import Embedder
 from app.llm import LLMClient, get_llm
@@ -69,7 +70,7 @@ class MatchResponse(BaseModel):
 
 @lru_cache
 def _app_llm() -> LLMClient:
-    return get_llm()
+    return get_llm(step="rerank")
 
 
 def get_llm_client() -> LLMClient:
@@ -90,7 +91,9 @@ def match(
     embedder: Embedder = Depends(get_search_embedder),
     llm: LLMClient = Depends(get_llm_client),
 ) -> MatchResponse:
-    result = match_profile(conn, embedder, llm, profile)
+    settings = get_settings()
+    result = match_profile(conn, embedder, llm, profile, rerank_n=settings.rerank_n,
+                           batch_size=settings.rerank_batch_size)
     return MatchResponse(
         run_id=result.run_id,
         profile_hash=result.profile_hash,

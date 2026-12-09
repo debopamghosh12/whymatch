@@ -87,6 +87,11 @@ class Profile(BaseModel):
             exclude_companies=self.excluded_companies() or None,
         )
 
+    def plain_dealbreakers(self) -> list[str]:
+        from app.matching.dealbreakers import describe_dealbreaker  # local import: avoids a cycle
+
+        return [describe_dealbreaker(d) for d in self.dealbreakers]
+
     def describe(self) -> str:
         """Plain-text profile for the re-rank prompt."""
         lines = [
@@ -101,7 +106,7 @@ class Profile(BaseModel):
         if self.min_pay:
             lines.append(f"Minimum pay: {self.min_pay.describe()}")
         if self.dealbreakers:
-            lines.append(f"Dealbreakers: {'; '.join(self.dealbreakers)}")
+            lines.append(f"Dealbreakers: {'; '.join(self.plain_dealbreakers())}")
         if self.notes:
             lines.append(f"Notes: {self.notes}")
         return "\n".join(lines)

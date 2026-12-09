@@ -1,4 +1,4 @@
-"""Processes match_requests one at a time: engine (rerank v2) -> one message per match.
+"""Processes match_requests one at a time: engine (PROMPT_VERSION) -> one message per match.
 
 A request that fails is marked failed (with the error) and the loop goes on: one user's
 problem never stops the worker. Deliveries are recorded before sending, in a transaction
@@ -18,11 +18,12 @@ from typing import Any
 import psycopg
 
 from app.bot import queue, store
+from app.display import display_title
 from app.bot.messages import Outgoing, feedback_buttons, format_match
 from app.bot.notifier import Notifier
 from app.embeddings.base import Embedder
 from app.llm.base import LLMClient
-from app.matching.engine import PROMPT_VERSION, Match, match_profile
+from app.matching.engine import PROMPT_VERSION, RERANK_N, Match, match_profile
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ def match_details(m: Match) -> dict[str, Any]:
     if h.is_remote:
         where = f"{where} (remote)" if where else "Remote"
     return {
-        "title": h.title,
+        "title": display_title(h.title, h.group_locations or h.location, h.country),
         "company": h.company,
         "location": where,
         "url": h.url,
@@ -63,8 +64,19 @@ class Worker:
     notifier: Notifier
     prompt_version: str = PROMPT_VERSION
     top_k: int = 3
+    rerank_n: int = RERANK_N
+    batch_size: int = 5
     sleep: Callable[[float], None] = time.sleep
     _last_stale_check: float = field(default=0.0, repr=False)
+
+    def warm_up(self) -> float:
+        """Load the embedding model and embed one query now, not on the first request.
+        Returns the seconds it took (also logged)."""
+        start = time.perf_counter()
+        self.embedder.embed_query("software engineer python")
+        seconds = time.perf_counter() - start
+        logger.info("embedding model %s ready in %.1fs", self.embedder.model_name, seconds)
+        return seconds
 
     def run_once(self) -> bool:
         """Claim and process one request. False if the queue had nothing due."""
@@ -106,6 +118,7 @@ class Worker:
             return Outcome(0, note="(no profile)")
         profile = prof[0]
         result = match_profile(conn, self.embedder, self.llm, profile, top_k=self.top_k,
+                               rerank_n=self.rerank_n, batch_size=self.batch_size,
                                prompt_version=self.prompt_version,
                                exclude_job_ids=store.delivered_job_ids(conn, user.id))
         chat = user.chat_id

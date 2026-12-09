@@ -41,7 +41,7 @@ def test_profile_validation():
 def test_profile_describe_mentions_pay_and_dealbreakers():
     text = _profile(min_pay=MinPay(amount=1_200_000), dealbreakers=["unpaid"], notes="Kolkata").describe()
     assert "Minimum pay: INR 1,200,000 per year" in text
-    assert "Dealbreakers: unpaid" in text and "Notes: Kolkata" in text
+    assert "Dealbreakers: No unpaid" in text and "Notes: Kolkata" in text
 
 
 @pytest.mark.parametrize(

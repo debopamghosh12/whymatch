@@ -32,6 +32,7 @@ import psycopg
 
 from app.embeddings.base import Embedder
 from app.embeddings.job_text import embedding_tag
+from app.ingest.companies import squash
 from app.ingest.geo import regions_covering
 from app.ingest.job_function import FUNCTIONS
 from app.ingest.seniority import LEVELS
@@ -118,7 +119,9 @@ WITH filtered AS MATERIALIZED (
             %(max_age_days)s::int IS NULL
             OR COALESCE(j.posted_at, j.first_seen_at) >= now() - make_interval(days => %(max_age_days)s::int)
       )
-      AND (%(exclude)s::text[] IS NULL OR NOT (lower(j.company) = ANY(%(exclude)s::text[])))
+      AND (%(exclude)s::text[] IS NULL OR NOT (
+            regexp_replace(lower(j.company), '[^a-z0-9]', '', 'g') = ANY(%(exclude)s::text[])
+            OR regexp_replace(lower(COALESCE(j.company_display, '')), '[^a-z0-9]', '', 'g') = ANY(%(exclude)s::text[])))
       AND (%(exclude_ids)s::bigint[] IS NULL OR NOT (
             j.id = ANY(%(exclude_ids)s::bigint[])
             OR j.group_id IN (SELECT x.group_id FROM jobs x
@@ -163,7 +166,7 @@ capped AS (
     FROM one_per_group g
     WHERE g.group_pos = 1
 )
-SELECT j.id, j.title, j.company, j.location,
+SELECT j.id, j.title, COALESCE(j.company_display, j.company) AS company, j.location,
        CASE WHEN j.group_id IS NOT NULL THEN (
            SELECT string_agg(DISTINCT m.location, ' / ')
            FROM jobs m WHERE m.group_id = j.group_id AND m.is_active
@@ -222,7 +225,8 @@ def hybrid_search(
         "functions": _array(filters.functions),
         "max_years": filters.max_years_exp,
         "max_age_days": filters.max_age_days,
-        "exclude": _array(filters.exclude_companies, lower=True),
+        "exclude": [squash(c) for c in filters.exclude_companies if squash(c)] or None
+        if filters.exclude_companies else None,
         "exclude_ids": [int(i) for i in filters.exclude_job_ids] if filters.exclude_job_ids else None,
         "text_all": prepared.text_all,
         "text_required": prepared.text_required,

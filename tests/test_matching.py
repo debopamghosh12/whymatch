@@ -96,14 +96,17 @@ def test_prompt_contains_rules_profile_and_job_text():
     hit = SearchHit(7, "Backend Engineer", "Acme", "Bengaluru", None, "IN", False, "entry", 0, "engineering",
                     None, None, 0.0, 0.03, 1, 1)
     from app.matching.engine import Candidate
-    prompt = build_prompt(PROFILE, [Candidate(hit, "line one\n\nline two", "h")], templates)
+    templates = load_prompt("rerank_v3")
+    prompt = build_prompt(PROFILE, [Candidate(hit, "line one\n\nline two", "h")], templates,
+                          prompt_version="rerank_v3")
     assert "VERBATIM" in prompt and "ONE line" in prompt and "profile_match" in prompt
     assert '<job id="7" title="Backend Engineer" company="Acme" location="Bengaluru" level="entry, asks 0+ years">' \
         in prompt
     assert "QUOTABLE JOB TEXT:\nline one\nline two" in prompt and "Title: Backend Engineer" not in prompt
     assert "Skills: Python, FastAPI, PostgreSQL" in prompt
     assert "second attempt" not in prompt
-    again = build_prompt(PROFILE, [Candidate(hit, "x", "h")], templates, failed_quotes=["made up"])
+    again = build_prompt(PROFILE, [Candidate(hit, "x", "h")], templates, failed_quotes=["made up"],
+                         prompt_version="rerank_v3")
     assert "second attempt" in again and '- "made up"' in again
 
 
@@ -195,7 +198,7 @@ def test_cache_hit_skips_llm_and_content_change_misses(db):
 
 
 @pytest.mark.db
-def test_invalid_json_retry_then_batch_failure_is_counted(db):
+def test_failed_batch_is_rerun_one_job_at_a_time(db):
     conn, ids = db
     good = responder({ids["pay"]: 9})
     calls = {"n": 0}
@@ -205,19 +208,21 @@ def test_invalid_json_retry_then_batch_failure_is_counted(db):
         if calls["n"] == 1:
             return "this is not json"  # first batch: retried once, then fine
         if calls["n"] in (3, 4):
-            return '{"results": "nope"}'  # second batch: invalid twice -> batch dropped
+            return '{"results": "nope"}'  # second batch: invalid twice -> its jobs asked alone
         return good(prompt)
 
     llm = FakeLLM(responder=flaky)
     result = match_profile(conn, FakeEmbedder(), llm, PROFILE, batch_size=2, use_cache=False)
     s = result.stats
     assert s.llm_failed_batches == 1
-    assert s.eligible == 2 and len(result.matches) == 2  # only the first batch's two jobs
+    assert s.batch_fallbacks == 1 and s.fallback_jobs == 2 and s.jobs_lost == 0
+    assert s.eligible == 4  # nothing lost: the failed batch's two jobs were assessed one by one
     assert sum("could not be used" in p for p in llm.prompts) == 2
+    assert [p.count("<job id=") for p in llm.prompts[4:6]] == [1, 1]
 
 
 @pytest.mark.db
-def test_reply_missing_a_job_is_counted(db):
+def test_job_left_out_of_every_reply_is_counted_as_lost(db):
     conn, ids = db
 
     def skip_risk(prompt):
@@ -226,8 +231,27 @@ def test_reply_missing_a_job_is_counted(db):
         return reply
 
     result = match_profile(conn, FakeEmbedder(), FakeLLM(responder=skip_risk), PROFILE, use_cache=False)
-    assert result.stats.llm_missing_jobs == 1
+    s = result.stats
+    assert s.llm_missing_jobs == 2  # left out of its batch, then of its own one-job call
+    assert s.batch_fallbacks == 1 and s.fallback_jobs == 1 and s.jobs_lost == 1
     assert ids["risk"] not in [m.hit.id for m in result.matches]
+
+
+@pytest.mark.db
+def test_job_left_out_of_a_batch_is_recovered_alone(db):
+    conn, ids = db
+    full = responder({})
+
+    def skip_in_batches(prompt):
+        reply = full(prompt)
+        if prompt.count("<job id=") > 1:
+            reply["results"] = [r for r in reply["results"] if r["job_id"] != ids["risk"]]
+        return reply
+
+    result = match_profile(conn, FakeEmbedder(), FakeLLM(responder=skip_in_batches), PROFILE, use_cache=False)
+    s = result.stats
+    assert s.llm_missing_jobs == 1 and s.fallback_jobs == 1 and s.jobs_lost == 0
+    assert ids["risk"] in s.pool_ids and len(s.pool_ids) >= s.reranked
 
 
 @pytest.mark.db
@@ -261,7 +285,7 @@ def test_match_endpoint(db, fresh_db):
     assert m["concerns"] == ["Pay not stated"]
     assert m["low_confidence"] is False and m["label"] == "match"
     assert m["reasons"][0]["profile_match"] == "skill: FastAPI"
-    assert out["stats"]["grounding"]["kept"] == 12 and out["prompt_version"] == "rerank_v2"
+    assert out["stats"]["grounding"]["kept"] == 12 and out["prompt_version"] == "rerank_v4"
     assert out["min_pay_enforced"] is False and out["run_id"]
 
     assert TestClient(app).post("/match", json={"target_roles": []}).status_code == 422

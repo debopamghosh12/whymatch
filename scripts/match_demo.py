@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from app.config import get_settings  # noqa: E402
 from app.db import get_connection  # noqa: E402
 from app.embeddings import get_embedder  # noqa: E402
+from app.display import display_title  # noqa: E402
 from app.llm import get_llm  # noqa: E402
 from app.matching.engine import PROMPT_SPECS, PROMPT_VERSION, MatchResult, match_profile  # noqa: E402
 from app.matching.grounding import GroundingStats  # noqa: E402
@@ -91,6 +92,13 @@ def print_result(profile: Profile, result: MatchResult, seconds: float) -> None:
           f"eligible {s.eligible} ({s.eligible_confident} confident)")
     print(grounding_line("grounding, all jobs", g) + f"; re-ask skipped {s.reask_skipped_low_fit} (low fit)")
     print(grounding_line("grounding, shown   ", s.grounding_shown))
+    for label, c in (("all", s.claims_all), ("shown", s.claims_shown)):
+        print(f"  claims, {label:5}: {c.kept} kept, {c.third_person} say 'candidate', "
+              f"{c.over_15_words} are 15+ words")
+    print(f"  same-company jobs skipped in the top {len(result.matches)}: {s.company_capped}")
+    print(f"  reliability: {s.llm_structured_calls}/{s.llm_calls} calls schema-enforced, "
+          f"{s.batch_fallbacks} batch(es) re-run one job at a time ({s.fallback_jobs} jobs), "
+          f"jobs lost {s.jobs_lost}; model {result.model}")
     print(f"  tokens {s.prompt_tokens} in / {s.completion_tokens} out, LLM time {s.llm_latency_ms / 1000:.1f}s, "
           f"wall {seconds:.1f}s, run #{result.run_id}")
     for d in s.near_duplicates_collapsed:
@@ -104,7 +112,7 @@ def print_result(profile: Profile, result: MatchResult, seconds: float) -> None:
         where = h.group_locations or h.location or "?"
         years = f", {h.min_years_exp}+ yrs" if h.min_years_exp is not None else ""
         label = "  [LOW CONFIDENCE: shown because fewer than 3 confident matches]" if m.low_confidence else ""
-        print(f"\n  {i}. {h.title} - {h.company}{label}")
+        print(f"\n  {i}. {display_title(h.title, h.group_locations or h.location, h.country)} - {h.company}{label}")
         print(f"     {where}{' (remote)' if h.is_remote else ''} | {h.seniority}{years} | fit {m.fit_score:g}/10"
               f" | retrieval t{h.text_rank or '-'}/v{h.vector_rank or '-'}"
               f"{' | re-asked' if m.reasked else ''}{' | cached' if m.from_cache else ''}")
@@ -125,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", type=int, choices=range(1, len(PROFILES) + 1), help="run one profile (1-based)")
     parser.add_argument("--no-cache", action="store_true", help="ignore and do not write the LLM cache")
     parser.add_argument("--prompt-version", default=PROMPT_VERSION, choices=sorted(PROMPT_SPECS))
+    parser.add_argument("--rerank-model", help="override LLM_MODEL_RERANK, e.g. openai/gpt-oss-20b")
+    parser.add_argument("--rerank-n", type=int, help="jobs to re-rank (default RERANK_N)")
     parser.add_argument("-v", "--verbose", action="store_true", help="log every LLM call")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
@@ -136,7 +146,9 @@ def main(argv: list[str] | None = None) -> int:
         print("LLM_PROVIDER=fake: set LLM_PROVIDER=gemini or groq and the matching API key in .env")
         return 2
     migrate(settings.database_url)
-    llm = get_llm(settings)
+    if args.rerank_model:
+        settings = settings.model_copy(update={"llm_model_rerank": args.rerank_model})
+    llm = get_llm(settings, "rerank")
     embedder = get_embedder(settings)
     print(f"LLM: {settings.llm_provider} / {llm.model_name}")
 
@@ -146,6 +158,8 @@ def main(argv: list[str] | None = None) -> int:
         for profile in profiles:
             start = time.perf_counter()
             result = match_profile(conn, embedder, llm, profile, use_cache=not args.no_cache,
+                                   rerank_n=args.rerank_n or settings.rerank_n,
+                                   batch_size=settings.rerank_batch_size,
                                    prompt_version=args.prompt_version)
             print_result(profile, result, time.perf_counter() - start)
             total.add(result.stats.grounding)

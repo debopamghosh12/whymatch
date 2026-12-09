@@ -71,7 +71,10 @@ Ingestion (`app/ingest/`): boards are listed in `config/companies.txt`
 (`greenhouse:<token>`, `lever:<company>`, `ashby:<org>`). Ghost weights and thresholds
 live only in `app/ingest/ghost.py`; repost/multi-location windows only in
 `app/ingest/listings.py`; country rules in `app/ingest/geo.py`.
-`python scripts/backfill.py` recomputes country/groups/reposts/ghost scores without fetching.
+`python scripts/backfill.py` recomputes country/groups/reposts/ghost scores/display names without fetching.
+Company display names: `jobs.company` stays as the source gave it (it is in `content_hash`);
+`jobs.company_display` comes from `app/ingest/companies.py` (override map, then board-name suffixes
+stripped). Search returns the display name; company rules compare `squash()`ed names.
 
 Embeddings (`app/embeddings/`): `Embedder` protocol; `LocalEmbedder` (bge-small, lazy,
 query prefix on queries only) or `FakeEmbedder`, chosen by `EMBED_BACKEND`. The embedded
@@ -89,24 +92,38 @@ group collapse, company cap); `query.py` strips words the filters already cover.
 `python scripts/query_bench.py` writes `evals/bench/<date>.md`.
 
 Matching (`app/matching/`): `Profile` (`app/profile.py`) -> hybrid top 30 -> keyword
-dealbreakers -> same-company near-duplicate collapse -> LLM re-rank top 20 in batches of 5
-(`prompts/rerank_v2.txt`; v1 kept for comparison, `PROMPT_SPECS` in `engine.py`) -> grounding
+dealbreakers -> same-company near-duplicate collapse (`build_pool`) -> LLM re-rank top `RERANK_N` (12)
+in batches of `RERANK_BATCH_SIZE` (5). `rerank_v4` = `prompts/rerank_v3.txt` wording (claims in 2nd person
+< 15 words, concerns only for real profile conflicts) + focused job text (`focus.py`: requirement and
+responsibility lines, about-us/benefits/EEO dropped, ~800 tokens) and titles without a repeated
+"(City, Country)" (`app/display.py`); v1-v3 kept for comparison, `PROMPT_SPECS` in `engine.py`. A batch
+that fails after the client's JSON retry, or leaves jobs out, is re-run one job at a time (`rerank()`;
+stats `batch_fallbacks`, `fallback_jobs`, `jobs_lost`, target 0). Groq gpt-oss models get strict
+`json_schema` output (`app/llm/schema.py`, `STRICT_SCHEMA_MODELS` in `groq.py`); pydantic still validates.
+Runs store the retrieval order in `stats.pool_ids`; `scripts/rerank_depth.py` reports where shown jobs
+ranked. -> grounding (always against the full description)
 (`grounding.py`: quotes must be in the description, fuzzy >= 0.9; boilerplate and section-heading
-quotes dropped) with one re-ask -> top 3. Fit < 5 is low_confidence: shown only to fill a top 3
+quotes dropped) with one re-ask -> top 3, at most 1 per company (retrieval keeps 2 per company).
+Dealbreaker rules: phrase, `company:`, `title:`, `city:` (`dealbreakers.py`, shown to users via
+`describe_dealbreaker`, e.g. "Not in Pune"). Fit < 5 is low_confidence: shown only to fill a top 3
 with fewer than 3 confident matches. Low-fit jobs skip the re-ask: they would only ever be shown
 as labelled fillers, and on Groq's 8k TPM free tier each re-ask costs a rate-limited call
 (the first v2 run skipped 15 such re-asks). Grounding stats are reported for all jobs and shown jobs only.
-Results cached in `llm_rerank_cache` by (profile_hash, job_id, prompt_version); new prompt
-wording = new prompt file + version. LLM via `app/llm/` (`LLM_PROVIDER`, REST adapters, no SDK).
+Results cached in `llm_rerank_cache` by (profile_hash, job_id, prompt_version), read back only for the
+same model; new prompt wording or job text = new version. LLM via `app/llm/` (`LLM_PROVIDER`, REST
+adapters, no SDK); `get_llm(settings, step)` with `LLM_MODEL_RERANK|AGENT|RESUME` overriding `LLM_MODEL`
+(steps on one model share a rate limiter: Groq limits are per model). The limiter reserves
+prompt + 1500 reply tokens per call, then settles to the reported usage; on the 8k TPM free tier
+waiting for the token window, not LLM latency, is most of a match run's wall time.
 
 Bot (`app/bot/`): `core.py` is Telegram-free (events in, `Response`s out; state in `users.state`);
 `telegram_app.py` is the python-telegram-bot adapter (polling or webhook by `TELEGRAM_MODE`).
 Nothing is stored before the consent button. Resume: pypdf -> contact details redacted -> one LLM
 call (`prompts/resume_extract_v2.txt`; remote_ok null = ask the user before confirming). Free text -> `agent.py`: exactly one LLM call per message
-(`prompts/agent_v1.txt`), at most one tool, tools run in code (explain_match shows the stored grounded
+(`prompts/agent_v2.txt`), at most one tool, tools run in code (explain_match shows the stored grounded
 reasons, never new LLM text); last 10 turns + rolling summary in `agent_memory`, folded by that same call.
 `/matches` -> `match_requests` queue (`queue.py`, claim = FOR UPDATE SKIP LOCKED, on-demand before
-nightly, 3/day per user); `scripts/worker.py` runs the engine with already-delivered jobs excluded and
+nightly, 3/day per user); `scripts/worker.py` loads the embedding model at start (`Worker.warm_up`), runs the engine with already-delivered jobs excluded and
 sends via `Notifier`; `delivered_matches` is UNIQUE (user_id, job_id). `/delete` also removes the user's
 match_runs and rerank cache rows. Tests: `tests/fakes/fake_telegram.py` (FakeChat) + `FakeNotifier`.
 
@@ -114,6 +131,7 @@ match_runs and rerank cache rows. Tests: `tests/fakes/fake_telegram.py` (FakeCha
 python scripts/bot.py                # terminal 1: the bot (needs TELEGRAM_BOT_TOKEN)
 python scripts/worker.py [--once]    # terminal 2: computes and sends matches
 python scripts/nightly.py [--skip-ingest] [--now]   # cron: ingest+embed, queue morning matches
-python scripts/match_demo.py [--only N] [--no-cache] [--prompt-version rerank_v1|rerank_v2] [-v]   # needs LLM_PROVIDER=gemini|groq + key
+python scripts/rerank_depth.py         # where past top-3 jobs ranked in retrieval (justifies RERANK_N)
+python scripts/match_demo.py [--only N] [--no-cache] [--prompt-version rerank_v1..v4] [--rerank-model M] [--rerank-n N] [-v]   # needs LLM_PROVIDER=gemini|groq + key
 ``` Source tests use saved JSON in `tests/fixtures/`
 via `httpx.MockTransport`; pipeline tests use `tests/fakes/fake_source.py`.

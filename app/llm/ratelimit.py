@@ -1,4 +1,8 @@
-"""Sliding-window limiter for free-tier quotas: requests/minute and tokens/minute."""
+"""Sliding-window limiter for free-tier quotas: requests/minute and tokens/minute.
+
+`acquire` reserves an estimate (prompt + room for the reply) and returns a ticket;
+`settle(ticket, actual)` replaces the estimate with the tokens the provider reports, so
+a generous reply reserve doesn't keep blocking the next call for a whole minute."""
 
 from __future__ import annotations
 
@@ -26,7 +30,7 @@ class RateLimiter:
         self.tpm = tpm
         self._clock = clock
         self._sleep = sleep
-        self._events: deque[tuple[float, int]] = deque()  # (time, tokens)
+        self._events: deque[list] = deque()  # [time, tokens] (tokens settled after the call)
         self._lock = threading.Lock()
         self.waited_s = 0.0
 
@@ -48,7 +52,7 @@ class RateLimiter:
                 waits.append(ts + WINDOW_S - now)
         return max(waits)
 
-    def acquire(self, estimated_tokens: int = 0) -> None:
+    def acquire(self, estimated_tokens: int = 0) -> list:
         tokens = min(estimated_tokens, self.tpm) if self.tpm else estimated_tokens
         with self._lock:
             while True:
@@ -56,8 +60,16 @@ class RateLimiter:
                 self._prune(now)
                 wait = self._wait_needed(now, tokens)
                 if wait <= 0:
-                    self._events.append((now, tokens))
-                    return
+                    ticket = [now, tokens]
+                    self._events.append(ticket)
+                    return ticket
                 logger.info("rate limit: waiting %.1fs", wait)
                 self.waited_s += wait
                 self._sleep(wait)
+
+    def settle(self, ticket: list | None, actual_tokens: int | None) -> None:
+        """Record what a call really used (prompt + completion) instead of its estimate."""
+        if ticket is None or actual_tokens is None:
+            return
+        with self._lock:
+            ticket[1] = min(actual_tokens, self.tpm) if self.tpm else actual_tokens
