@@ -1,0 +1,2036 @@
+{
+ "meta": {
+  "date": "2026-12-09",
+  "git": "6e4c067",
+  "rerank_n": 12,
+  "judge": "gemini:gemini-3.5-flash",
+  "offline": true,
+  "snapshot": "2026-12-09 (10857 active jobs)",
+  "variants": [
+   "rerank_v4@groq:openai/gpt-oss-20b"
+  ],
+  "cache": {
+   "entries": 44
+  }
+ },
+ "splits": {
+  "dev": {
+   "baseline": {
+    "profiles": 12,
+    "labelled_jobs": 225,
+    "great_jobs": 57,
+    "ranking": {
+     "ndcg@3": 0.5820258162495398,
+     "ndcg@10": 0.6581198187975131,
+     "p@3": 0.611111111111111,
+     "p@3_great": 0.4444444444444444,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.7027417027417028,
+      "recall@20": 0.8246753246753247,
+      "judged@20": 0.888425925925926,
+      "profiles_with_great": 11
+     },
+     "text": {
+      "recall@12": 0.6966089466089466,
+      "recall@20": 0.7225829725829725,
+      "judged@20": 0.9500000000000001,
+      "profiles_with_great": 11
+     },
+     "hybrid": {
+      "recall@12": 0.816017316017316,
+      "recall@20": 0.8953823953823954,
+      "judged@20": 0.9384259259259259,
+      "profiles_with_great": 11
+     }
+    }
+   },
+   "variants": [
+    {
+     "variant": "rerank_v4@groq:openai/gpt-oss-20b",
+     "status": "ok",
+     "profiles": 9,
+     "missing": [
+      "d10",
+      "d11",
+      "d12"
+     ],
+     "ndcg@3": 0.8820264255275165,
+     "ndcg@10": 0.7642782829023651,
+     "p@3": 0.8518518518518519,
+     "p@3_great": 0.8148148148148148,
+     "judged@3": 1.0,
+     "judged@10": 1.0,
+     "grounding_all": {
+      "kept": 122,
+      "proposed": 138,
+      "pass_rate": 0.8840579710144928
+     },
+     "grounding_shown": {
+      "kept": 60,
+      "proposed": 69,
+      "pass_rate": 0.8695652173913043
+     },
+     "jobs_lost": 0,
+     "prompt_tokens_per_profile": 10935.888888888889,
+     "completion_tokens_per_profile": 2675.6666666666665,
+     "llm_latency_s_per_profile": 5.602888888888889,
+     "judge": {
+      "judged": 54,
+      "of": 54,
+      "supports_yes": 0.7777777777777778,
+      "supports_partial": 0.14814814814814814,
+      "supports_no": 0.07407407407407407,
+      "relevant": 1.0
+     }
+    }
+   ],
+   "stability": {
+    "runs": 3,
+    "profiles": 0,
+    "mean_top3_overlap": null
+   },
+   "agreement": {
+    "n": 50,
+    "supports": {
+     "agreement": 0.9,
+     "kappa": 0.6621621621621623
+    },
+    "relevant": {
+     "agreement": 0.98,
+     "kappa": 0.0
+    }
+   }
+  }
+ },
+ "per_profile": {
+  "baseline": {
+   "d01": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.8435737579924145,
+     "ndcg@10": 0.7856636209534749,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.4444444444444444,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 0.8888888888888888
+     },
+     "text": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 0.7777777777777778,
+      "recall@20": 0.7777777777777778,
+      "judged@20": 0.8888888888888888
+     }
+    },
+    "labelled": 19,
+    "great": 9
+   },
+   "d02": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.7653606369886218,
+     "ndcg@10": 0.7558941478448646,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 0.8333333333333334
+     },
+     "text": {
+      "recall@12": 0.5,
+      "recall@20": 0.5,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 0.8333333333333334
+     }
+    },
+    "labelled": 15,
+    "great": 4
+   },
+   "d03": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.9072836011519267,
+     "ndcg@10": 0.9668393766636549,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     },
+     "text": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 12,
+    "great": 2
+   },
+   "d04": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.7653606369886218,
+     "ndcg@10": 0.5022928049375412,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.5714285714285714,
+      "recall@20": 0.7142857142857143,
+      "judged@20": 0.75
+     },
+     "text": {
+      "recall@12": 0.5714285714285714,
+      "recall@20": 0.5714285714285714,
+      "judged@20": 0.85
+     },
+     "hybrid": {
+      "recall@12": 0.5714285714285714,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 0.9
+     }
+    },
+    "labelled": 23,
+    "great": 7
+   },
+   "d05": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.8026120593560899,
+     "ndcg@10": 0.881178426580661,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 0.75
+     },
+     "text": {
+      "recall@12": 0.8888888888888888,
+      "recall@20": 0.8888888888888888,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 0.8888888888888888,
+      "recall@20": 1.0,
+      "judged@20": 0.9
+     }
+    },
+    "labelled": 19,
+    "great": 9
+   },
+   "d06": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.374295031969658,
+     "ndcg@10": 0.5188663614360493,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.7142857142857143,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 1.0
+     },
+     "text": {
+      "recall@12": 0.7142857142857143,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 0.7142857142857143,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 15,
+    "great": 7
+   },
+   "d07": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.11699506935449569,
+     "ndcg@10": 0.26993465614571843,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.0,
+      "recall@20": 0.5,
+      "judged@20": 0.85
+     },
+     "text": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 0.9
+     },
+     "hybrid": {
+      "recall@12": 0.5,
+      "recall@20": 0.5,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 25,
+    "great": 2
+   },
+   "d08": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.2960819109658653,
+     "ndcg@10": 0.6002639051811068,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     },
+     "text": {
+      "recall@12": 0.75,
+      "recall@20": 0.75,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 14,
+    "great": 4
+   },
+   "d09": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.8435737579924145,
+     "ndcg@10": 0.8824349491589282,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 0.8
+     },
+     "text": {
+      "recall@12": 0.5714285714285714,
+      "recall@20": 0.7142857142857143,
+      "judged@20": 0.8
+     },
+     "hybrid": {
+      "recall@12": 0.8571428571428571,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 0.9
+     }
+    },
+    "labelled": 22,
+    "great": 7
+   },
+   "d10": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.45250815297345076,
+     "ndcg@10": 0.4969234008484142,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 1.0,
+      "judged@20": 0.8888888888888888
+     },
+     "text": {
+      "recall@12": 0.3333333333333333,
+      "recall@20": 0.3333333333333333,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 1.0,
+      "judged@20": 0.8888888888888888
+     }
+    },
+    "labelled": 17,
+    "great": 3
+   },
+   "d11": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": null,
+     "ndcg@10": null,
+     "p@3": 0.0,
+     "p@3_great": 0.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": null,
+      "recall@20": null,
+      "judged@20": 0.9
+     },
+     "text": {
+      "recall@12": null,
+      "recall@20": null,
+      "judged@20": 0.85
+     },
+     "hybrid": {
+      "recall@12": null,
+      "recall@20": null,
+      "judged@20": 0.95
+     }
+    },
+    "labelled": 27,
+    "great": 0
+   },
+   "d12": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.23463936301137825,
+     "ndcg@10": 0.5790263570222313,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 1.0
+     },
+     "text": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 17,
+    "great": 3
+   }
+  },
+  "rerank_v4@groq:openai/gpt-oss-20b": {
+   "d01": {
+    "split": "dev",
+    "top3": [
+     11016,
+     10408
+    ],
+    "ranked": [
+     11016,
+     10408,
+     10992,
+     11025,
+     5963,
+     9437,
+     11131,
+     10984,
+     9974,
+     5497,
+     9433,
+     5533,
+     10553,
+     10999,
+     9964,
+     6613,
+     10989
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.796285828970784,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 11,
+     "kept": 9,
+     "kept_exact": 9,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 2,
+     "jobs_recovered": 2,
+     "kept_rate": 0.818,
+     "examples_dropped": [
+      "heading: What you\u2019ll own as SDE I at Hevo:"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 2,
+     "jobs_recovered": 2,
+     "kept_rate": 0.778,
+     "examples_dropped": [
+      "heading: What you\u2019ll own as SDE I at Hevo:"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 5,
+    "prompt_tokens": 12861,
+    "completion_tokens": 2563,
+    "llm_latency_ms": 5641,
+    "reasons": [
+     {
+      "reason_id": "8df281cce373",
+      "profile_id": "d01",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know Java, and they need scalable REST APIs.",
+      "quote": "Build scalable REST APIs and microservices that orchestrate checks across 80+ compliance vendors (identity verification, sanctions screening, document analysis)",
+      "profile_match": "skill: Java",
+      "judge": {
+       "supports": "partial",
+       "relevant": "yes",
+       "why": "Quote supports REST APIs requirement but does not mention Java."
+      }
+     },
+     {
+      "reason_id": "cccc71b45a97",
+      "profile_id": "d01",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know MySQL, and they need MySQL data modeling.",
+      "quote": "Solid understanding of relational databases (PostgreSQL, MySQL) and data modeling",
+      "profile_match": "skill: MySQL",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms need for MySQL knowledge and data modeling."
+      }
+     },
+     {
+      "reason_id": "dbd37b453598",
+      "profile_id": "d01",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know Git, and they need Git CI/CD.",
+      "quote": "Familiarity with Git, CI/CD pipelines, Docker, and modern deployment practices",
+      "profile_match": "skill: Git",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote mentions familiarity with Git and CI/CD pipelines."
+      }
+     },
+     {
+      "reason_id": "a8d417989dc1",
+      "profile_id": "d01",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "You know Java, and they need Java.",
+      "quote": "Proficiency in Java/TypeScript/Python, good problem-solving with data structures and algorithms.",
+      "profile_match": "skill: Java",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly requires proficiency in Java."
+      }
+     },
+     {
+      "reason_id": "0cbfc31fd29e",
+      "profile_id": "d01",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "You know REST APIs, and they need REST APIs.",
+      "quote": "Foundational knowledge of REST APIs (e.g., making calls, handling JSON) \u2013 no deep expertise needed.",
+      "profile_match": "skill: REST APIs",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote directly confirms need for foundational REST APIs knowledge."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 5,
+     "misses": 0
+    }
+   },
+   "d02": {
+    "split": "dev",
+    "top3": [
+     11023,
+     10408
+    ],
+    "ranked": [
+     11023,
+     10408,
+     11025,
+     5497,
+     10992,
+     10553,
+     9433,
+     9964,
+     5533,
+     9974,
+     11131,
+     10999,
+     6613,
+     9437,
+     5963,
+     10989,
+     10984
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.7874176133572719,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 10,
+     "kept": 8,
+     "kept_exact": 8,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 1,
+     "jobs_recovered": 0,
+     "kept_rate": 0.8,
+     "examples_dropped": [
+      "heading: Machine Learning Intern,"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 5,
+     "kept": 5,
+     "kept_exact": 5,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 11247,
+    "completion_tokens": 2159,
+    "llm_latency_ms": 5004,
+    "reasons": [
+     {
+      "reason_id": "816948a3e9a4",
+      "profile_id": "d02",
+      "job_id": 11023,
+      "title": "Software Engineer I, Frontend (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know React, and they need React.",
+      "quote": "The flow is a React app, and customers embed it in their own products through our Web, Flutter and React Native SDKs.",
+      "profile_match": "skill: React",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms React technology stack, matching candidate skill."
+      }
+     },
+     {
+      "reason_id": "bd675dbe6e15",
+      "profile_id": "d02",
+      "job_id": 11023,
+      "title": "Software Engineer I, Frontend (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know TypeScript, and they need TypeScript.",
+      "quote": "Strong JavaScript, TypeScript and React, including performance and state management",
+      "profile_match": "skill: TypeScript",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote directly requires TypeScript skill, which candidate possesses."
+      }
+     },
+     {
+      "reason_id": "a7ed1c6e1fb0",
+      "profile_id": "d02",
+      "job_id": 11023,
+      "title": "Software Engineer I, Frontend (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You have 0 years, and they need 0-2 years.",
+      "quote": "0-2 years of building and shipping web products in production",
+      "profile_match": "experience: 0 years",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote asks for 0-2 years experience, matching candidate's 0 years."
+      }
+     },
+     {
+      "reason_id": "3ea85ab6d6e2",
+      "profile_id": "d02",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "You know TypeScript, and they need TypeScript.",
+      "quote": "Proficiency in Java/TypeScript/Python, good problem-solving with data structures and algorithms.",
+      "profile_match": "skill: TypeScript",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly mentions TypeScript requirement, matching candidate skill."
+      }
+     },
+     {
+      "reason_id": "ccc6d033f5fa",
+      "profile_id": "d02",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "You have 0 years, and they need 0-1 years.",
+      "quote": "0-1 years in software development, ideally with internships in integrations or data tools.",
+      "profile_match": "experience: 0 years",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote requires 0-1 years experience, matching candidate's 0 years."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d03": {
+    "split": "dev",
+    "top3": [
+     9957,
+     6838,
+     2207
+    ],
+    "ranked": [
+     9957,
+     6838,
+     2207,
+     6613,
+     9437,
+     8374,
+     10999,
+     10991,
+     8564,
+     7542,
+     8565,
+     5533
+    ],
+    "metrics": {
+     "ndcg@3": 0.8344475896326595,
+     "ndcg@10": 0.9142360369263941,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 16,
+     "kept": 14,
+     "kept_exact": 14,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 1,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.875,
+     "examples_dropped": [
+      "not_found: Write clean, testable Python in our production stack"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 6,
+     "kept": 6,
+     "kept_exact": 6,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 9938,
+    "completion_tokens": 2556,
+    "llm_latency_ms": 5270,
+    "reasons": [
+     {
+      "reason_id": "0ba5cb3112ec",
+      "profile_id": "d03",
+      "job_id": 9957,
+      "title": "Analytics Engineer_IC2",
+      "company": "Celonis",
+      "claim": "You know SQL, and they need SQL.",
+      "quote": "Strong SQL and confidence with large, complex datasets",
+      "profile_match": "skill: SQL",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote directly confirms SQL requirement, matching user's skill."
+      }
+     },
+     {
+      "reason_id": "5cacab3ab2a2",
+      "profile_id": "d03",
+      "job_id": 9957,
+      "title": "Analytics Engineer_IC2",
+      "company": "Celonis",
+      "claim": "You know Python, and they need Python.",
+      "quote": "Hands-on Python for analysis, automation and statistical/predictive modeling",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote directly confirms Python requirement, matching user's skill."
+      }
+     },
+     {
+      "reason_id": "352d3b6dd6c2",
+      "profile_id": "d03",
+      "job_id": 6838,
+      "title": "Business Analytics- Paytm Gold | Experience : 5-7 yrs",
+      "company": "Paytm",
+      "claim": "You know SQL, and they need SQL.",
+      "quote": "SQL \u2014 advanced: complex joins, window functions, CTEs and query optimization on large distributed datasets",
+      "profile_match": "skill: SQL",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote requires advanced SQL, matching user's SQL skill."
+      }
+     },
+     {
+      "reason_id": "a9fce522ccc9",
+      "profile_id": "d03",
+      "job_id": 6838,
+      "title": "Business Analytics- Paytm Gold | Experience : 5-7 yrs",
+      "company": "Paytm",
+      "claim": "You know Python, and they need Python.",
+      "quote": "Python \u2014 pandas, numpy, statistical testing and automation;",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote requires Python, matching user's Python skill."
+      }
+     },
+     {
+      "reason_id": "701531c5bca1",
+      "profile_id": "d03",
+      "job_id": 2207,
+      "title": "Finance and Strategy Data Analyst",
+      "company": "Stripe",
+      "claim": "You know Tableau, and they need dashboards.",
+      "quote": "Experience building dashboards and data visualization tools from scratch",
+      "profile_match": "skill: Tableau",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms dashboard creation is required, matching user's Tableau background."
+      }
+     },
+     {
+      "reason_id": "f3fbeb1e0873",
+      "profile_id": "d03",
+      "job_id": 2207,
+      "title": "Finance and Strategy Data Analyst",
+      "company": "Stripe",
+      "claim": "You know SQL, and they need SQL.",
+      "quote": "Experience with financial analysis, financial forecasting, BvA (variance analysis), and other financial concepts",
+      "profile_match": "skill: SQL",
+      "judge": {
+       "supports": "no",
+       "relevant": "yes",
+       "why": "Quote mentions financial concepts but does not mention SQL."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 3,
+     "misses": 0
+    }
+   },
+   "d04": {
+    "split": "dev",
+    "top3": [
+     8562,
+     701,
+     11015
+    ],
+    "ranked": [
+     8562,
+     701,
+     11015,
+     686,
+     8592,
+     5541,
+     62,
+     10459,
+     10010,
+     10488,
+     792,
+     11164,
+     5491,
+     2898,
+     1199,
+     6680,
+     10850,
+     10521,
+     6275,
+     9608
+    ],
+    "metrics": {
+     "ndcg@3": 0.7039180890341348,
+     "ndcg@10": 0.573691092882319,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 20,
+     "kept": 19,
+     "kept_exact": 19,
+     "kept_fuzzy": 0,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.95,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 7,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 11741,
+    "completion_tokens": 2879,
+    "llm_latency_ms": 5791,
+    "reasons": [
+     {
+      "reason_id": "600468745aed",
+      "profile_id": "d04",
+      "job_id": 8562,
+      "title": "Software Development Engineer 2, API",
+      "company": "Sarvam",
+      "claim": "You know gRPC, and they need gRPC.",
+      "quote": "Build robust communication layers using HTTP, WebSockets, and gRPC.",
+      "profile_match": "skill: gRPC",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote directly requires gRPC, which matches the profile skill."
+      }
+     },
+     {
+      "reason_id": "5d6e9b31693b",
+      "profile_id": "d04",
+      "job_id": 8562,
+      "title": "Software Development Engineer 2, API",
+      "company": "Sarvam",
+      "claim": "You know PostgreSQL, and they need PostgreSQL.",
+      "quote": "Work with PostgreSQL, Redis, and ClickHouse for data management and performance optimisation.",
+      "profile_match": "skill: PostgreSQL",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote directly requires PostgreSQL, matching the user's skill."
+      }
+     },
+     {
+      "reason_id": "42dc7e5b3d68",
+      "profile_id": "d04",
+      "job_id": 8562,
+      "title": "Software Development Engineer 2, API",
+      "company": "Sarvam",
+      "claim": "You know Docker and Kubernetes, and they need them.",
+      "quote": "Experience with Docker, Kubernetes, and CI/CD pipelines.",
+      "profile_match": "skill: Docker, Kubernetes",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms need for Docker and Kubernetes skills."
+      }
+     },
+     {
+      "reason_id": "ed40709da465",
+      "profile_id": "d04",
+      "job_id": 701,
+      "title": "Software Engineer - Platforms & Productivity",
+      "company": "Cloudflare",
+      "claim": "You know Kubernetes, and they need it.",
+      "quote": "Experience operating distributed or Kubernetes-based systems.",
+      "profile_match": "skill: Kubernetes",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote directly requires experience with Kubernetes-based systems."
+      }
+     },
+     {
+      "reason_id": "dcb922f64dba",
+      "profile_id": "d04",
+      "job_id": 701,
+      "title": "Software Engineer - Platforms & Productivity",
+      "company": "Cloudflare",
+      "claim": "You target platform engineering, and they need it.",
+      "quote": "Background in platform engineering or developer productivity.",
+      "profile_match": "target role: platform engineer",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms requirement for platform engineering background."
+      }
+     },
+     {
+      "reason_id": "f5710b1de07e",
+      "profile_id": "d04",
+      "job_id": 11015,
+      "title": "Software Engineer II (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know Go, and they need Go backend APIs.",
+      "quote": "Build & Own Features End-to-End",
+      "profile_match": "skill: Go",
+      "judge": {
+       "supports": "no",
+       "relevant": "yes",
+       "why": "Quote mentions building features end-to-end, but says nothing about Go."
+      }
+     },
+     {
+      "reason_id": "520293b62636",
+      "profile_id": "d04",
+      "job_id": 11015,
+      "title": "Software Engineer II (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You have AWS experience, and they need AWS deployment.",
+      "quote": "Hands-on experience with cloud platforms (AWS preferred, GCP/Azure acceptable)",
+      "profile_match": "skill: AWS",
+      "judge": {
+       "supports": "partial",
+       "relevant": "yes",
+       "why": "Quote mentions preferred cloud platforms (AWS), but does not specify deployment."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d05": {
+    "split": "dev",
+    "top3": [
+     7051,
+     4969,
+     2893
+    ],
+    "ranked": [
+     7051,
+     4969,
+     2893,
+     6150,
+     4853,
+     4526,
+     7279,
+     8343,
+     3013,
+     5075,
+     8348,
+     4691,
+     2963,
+     9081,
+     64,
+     2100,
+     10801,
+     4715,
+     4801,
+     9794
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.9193414135104366,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 20,
+     "kept": 18,
+     "kept_exact": 18,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 2,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.9,
+     "examples_dropped": [
+      "heading: Proficient in Typescript and Javascript",
+      "heading: Proficient in Typescript and Javascript"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 2,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.778,
+     "examples_dropped": [
+      "heading: Proficient in Typescript and Javascript",
+      "heading: Proficient in Typescript and Javascript"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 10598,
+    "completion_tokens": 3147,
+    "llm_latency_ms": 6135,
+    "reasons": [
+     {
+      "reason_id": "494e514cc558",
+      "profile_id": "d05",
+      "job_id": 7051,
+      "title": "Product Engineer",
+      "company": "Linear",
+      "claim": "You know React, and they need React.",
+      "quote": "Strong React and TypeScript fundamentals, with experience across the full stack (Browser technologies, Node, GraphQL, PostgreSQL)",
+      "profile_match": "skill: React",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly lists React as a required skill matching profile."
+      }
+     },
+     {
+      "reason_id": "87f6bfb637d8",
+      "profile_id": "d05",
+      "job_id": 7051,
+      "title": "Product Engineer",
+      "company": "Linear",
+      "claim": "You know TypeScript, and they need TypeScript.",
+      "quote": "Build new user-facing features with beautiful and scalable UI components",
+      "profile_match": "skill: TypeScript",
+      "judge": {
+       "supports": "no",
+       "relevant": "yes",
+       "why": "Quote mentions UI components but does not mention TypeScript."
+      }
+     },
+     {
+      "reason_id": "7f1a57301406",
+      "profile_id": "d05",
+      "job_id": 4969,
+      "title": "Frontend Engineer, Ads",
+      "company": "Reddit",
+      "claim": "You know React, and they use React.",
+      "quote": "Frameworks: React, Thrift, gRPC",
+      "profile_match": "skill: React",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote lists React under frameworks, matching candidate skill."
+      }
+     },
+     {
+      "reason_id": "2be1ae0deef2",
+      "profile_id": "d05",
+      "job_id": 4969,
+      "title": "Frontend Engineer, Ads",
+      "company": "Reddit",
+      "claim": "You have 3 years, and they ask 3+.",
+      "quote": "3+ years of experience in Web Engineering",
+      "profile_match": "experience: 3 years",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote requires 3+ years experience, matching candidate's 3 years."
+      }
+     },
+     {
+      "reason_id": "ce17f567ebac",
+      "profile_id": "d05",
+      "job_id": 2893,
+      "title": "Software Engineer, CDP - Payment Acceptance",
+      "company": "Coinbase",
+      "claim": "You know React, and they need React.",
+      "quote": "Own end-to-end feature delivery across Go backend services and the React/Next.js merchant-facing checkout experience, including gRPC/HTTP APIs, protobuf definitions, database migrations, and TypeScript client integrations",
+      "profile_match": "skill: React",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly mentions React experience needed for the role."
+      }
+     },
+     {
+      "reason_id": "61c79fea9b6a",
+      "profile_id": "d05",
+      "job_id": 2893,
+      "title": "Software Engineer, CDP - Payment Acceptance",
+      "company": "Coinbase",
+      "claim": "You know Next.js, and they need Next.js.",
+      "quote": "3+ years of professional full-stack software engineering experience shipping production systems in Go (concurrency, gRPC, testing) and TypeScript/React (hooks, suspense, server components, Next.js)",
+      "profile_match": "skill: Next.js",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote mentions Next.js in required tech stack, matching profile."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d06": {
+    "split": "dev",
+    "top3": [
+     7542,
+     10991,
+     9437
+    ],
+    "ranked": [
+     7542,
+     10991,
+     9437,
+     6864,
+     6935,
+     6263,
+     8569,
+     9957,
+     8374,
+     10399,
+     5540,
+     8564,
+     6613,
+     2207
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.6885985305790818,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 16,
+     "kept": 16,
+     "kept_exact": 16,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 8,
+     "kept": 8,
+     "kept_exact": 8,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 12015,
+    "completion_tokens": 2580,
+    "llm_latency_ms": 6392,
+    "reasons": [
+     {
+      "reason_id": "6fab52875685",
+      "profile_id": "d06",
+      "job_id": 7542,
+      "title": "Applied AI Engineer",
+      "company": "OpenAI",
+      "claim": "You know Python, and they need Python code",
+      "quote": "You will write and debug code, build evaluation systems, resolve complex integrations, and guide decisions involving model behavior, reliability, latency, cost, safety, security, governance, and operational readiness.",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "partial",
+       "relevant": "yes",
+       "why": "The quote mentions code generally, but does not specify Python."
+      }
+     },
+     {
+      "reason_id": "3e18bc63d232",
+      "profile_id": "d06",
+      "job_id": 7542,
+      "title": "Applied AI Engineer",
+      "company": "OpenAI",
+      "claim": "You have LLM experience, and they need LLM systems",
+      "quote": "Design, build, and deploy AI systems that solve important customer problems and produce measurable business outcomes.",
+      "profile_match": "skill: LLMs",
+      "judge": {
+       "supports": "partial",
+       "relevant": "yes",
+       "why": "The quote specifies AI systems rather than LLM systems specifically."
+      }
+     },
+     {
+      "reason_id": "d37aa218ef01",
+      "profile_id": "d06",
+      "job_id": 7542,
+      "title": "Applied AI Engineer",
+      "company": "OpenAI",
+      "claim": "You target NLP engineering, and they need NLP expertise",
+      "quote": "As an Applied AI Engineer you will partner directly with leading organizations to design, build, and deploy AI systems that deliver measurable business outcomes.",
+      "profile_match": "target role: NLP engineer",
+      "judge": {
+       "supports": "no",
+       "relevant": "yes",
+       "why": "The quote mentions AI systems but does not mention NLP expertise."
+      }
+     },
+     {
+      "reason_id": "0d9909e92330",
+      "profile_id": "d06",
+      "job_id": 10991,
+      "title": "Applied AI Research Engineer",
+      "company": "Enterpret",
+      "claim": "You know Python, and they need Python code",
+      "quote": "Build with real-world constraints: write and extend production code, set up monitoring, and add tests that catch regressions before users do.",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "partial",
+       "relevant": "yes",
+       "why": "The quote mentions production code without specifying Python."
+      }
+     },
+     {
+      "reason_id": "1d579bfb2887",
+      "profile_id": "d06",
+      "job_id": 10991,
+      "title": "Applied AI Research Engineer",
+      "company": "Enterpret",
+      "claim": "You have LLM experience, and they need LLM understanding",
+      "quote": "LLM understanding: you have worked with modern models and know how to prompt, fine-tune, or wrap them with tooling and evaluation.",
+      "profile_match": "skill: LLMs",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "The quote directly confirms the requirement for LLM understanding."
+      }
+     },
+     {
+      "reason_id": "a8d87d1f4647",
+      "profile_id": "d06",
+      "job_id": 9437,
+      "title": "Data Scientist",
+      "company": "Sigmoid",
+      "claim": "You know Python, and they need Python fluency.",
+      "quote": "Must be fluent with any one of Python, R, Java",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "The quote explicitly includes Python as a required language option."
+      }
+     },
+     {
+      "reason_id": "8aff2003a3ba",
+      "profile_id": "d06",
+      "job_id": 9437,
+      "title": "Data Scientist",
+      "company": "Sigmoid",
+      "claim": "You have ML concepts, and they need ML exposure.",
+      "quote": "Good exposure to machine learning concepts and algorithms",
+      "profile_match": "skill: machine learning concepts",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "The quote directly mentions exposure to machine learning concepts."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d07": {
+    "split": "dev",
+    "top3": [
+     10399,
+     8752,
+     9463
+    ],
+    "ranked": [
+     10399,
+     8752,
+     9463,
+     8348,
+     9436,
+     5288,
+     792,
+     10515,
+     5258,
+     8592,
+     8562,
+     10459,
+     1199,
+     11163,
+     5541,
+     6864,
+     6885,
+     686,
+     10010,
+     10488
+    ],
+    "metrics": {
+     "ndcg@3": 0.5562983930884396,
+     "ndcg@10": 0.4851608632757768,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 15,
+     "kept": 14,
+     "kept_exact": 13,
+     "kept_fuzzy": 1,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 2,
+     "jobs_recovered": 2,
+     "kept_rate": 0.933,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 8,
+     "kept": 7,
+     "kept_exact": 6,
+     "kept_fuzzy": 1,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.875,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 5,
+    "prompt_tokens": 12972,
+    "completion_tokens": 2591,
+    "llm_latency_ms": 6249,
+    "reasons": [
+     {
+      "reason_id": "f467ee947c76",
+      "profile_id": "d07",
+      "job_id": 10399,
+      "title": "Customer Data engineer",
+      "company": "Hevo Data",
+      "claim": "You are a data engineer, and they need one",
+      "quote": "This role is a strong fit for data engineers with 2 to 4 years of experience",
+      "profile_match": "target roles: data engineer",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote directly confirms the role requires data engineers with 2-4 years experience."
+      }
+     },
+     {
+      "reason_id": "004d1ea8d5d7",
+      "profile_id": "d07",
+      "job_id": 10399,
+      "title": "Customer Data engineer",
+      "company": "Hevo Data",
+      "claim": "You know Snowflake, and they need it",
+      "quote": "Everything you know about Postgres, CDC, Kafka, dbt, Snowflake, and pipeline reliability gets used every day.",
+      "profile_match": "skill: Snowflake",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms Snowflake knowledge is used daily, matching user profile skill."
+      }
+     },
+     {
+      "reason_id": "c4e12c06abd9",
+      "profile_id": "d07",
+      "job_id": 8752,
+      "title": "Production Engineer (SRE/Dev - Python)",
+      "company": "Zscaler",
+      "claim": "You know Python, and they need Python code.",
+      "quote": "Drive an \"automation-first\" culture by writing code (Python/Go) to eliminate manual toil and build self-healing systems",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms Python code writing is needed, matching user profile skill."
+      }
+     },
+     {
+      "reason_id": "e12cf3a1d545",
+      "profile_id": "d07",
+      "job_id": 8752,
+      "title": "Production Engineer (SRE/Dev - Python)",
+      "company": "Zscaler",
+      "claim": "You have 2 years, and they ask 2 to 3 years.",
+      "quote": "2 to 3 years of experience managing reliability, scalability, and availability for large-scale production services with deep expertise in programming (e.g., Python, Go, or C/C++)",
+      "profile_match": "experience: 2 years",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms requirement of 2 to 3 years experience, matching user's experience."
+      }
+     },
+     {
+      "reason_id": "b771bd73ac12",
+      "profile_id": "d07",
+      "job_id": 9463,
+      "title": "Software Development Engineer II",
+      "company": "Sigmoid",
+      "claim": "You know Spark, and they need Spark.",
+      "quote": "Technical knowledge in Spark, Hadoop & GCS Stack.",
+      "profile_match": "skill: Spark",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote states technical knowledge in Spark is required, matching user's skill."
+      }
+     },
+     {
+      "reason_id": "af9771368070",
+      "profile_id": "d07",
+      "job_id": 9463,
+      "title": "Software Development Engineer II",
+      "company": "Sigmoid",
+      "claim": "You know Python, and they need Python.",
+      "quote": "Hands on coder with good experience in programming languages like Java, Python, C++ or Scala.",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly includes Python among preferred programming languages."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 5,
+     "misses": 0
+    }
+   },
+   "d08": {
+    "split": "dev",
+    "top3": [
+     7349,
+     2702,
+     4833
+    ],
+    "ranked": [
+     7349,
+     2702,
+     4833,
+     3283,
+     4627,
+     2384,
+     3088,
+     4628,
+     4832,
+     2778
+    ],
+    "metrics": {
+     "ndcg@3": 0.8435737579924145,
+     "ndcg@10": 0.8286505933260983,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 13,
+     "kept": 10,
+     "kept_exact": 10,
+     "kept_fuzzy": 0,
+     "dropped": 3,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 2,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.769,
+     "examples_dropped": [
+      "heading: You will work with our research team on projects focused on adapting LLMs and AI systems towards enterprise domains."
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 8,
+     "kept": 6,
+     "kept_exact": 6,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 2,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.75,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 2,
+    "prompt_tokens": 6207,
+    "completion_tokens": 2282,
+    "llm_latency_ms": 3974,
+    "reasons": [
+     {
+      "reason_id": "4ab3b7b5b8d5",
+      "profile_id": "d08",
+      "job_id": 7349,
+      "title": "Applied Scientist Intern",
+      "company": "Ramp",
+      "claim": "You know Python, and they need Python",
+      "quote": "Python Proficiency: good grasp of common Data Science libraries (pandas, scikit-learn, NumPy, PyTorch, etc.)",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly requires Python proficiency, matching the candidate's skill."
+      }
+     },
+     {
+      "reason_id": "dd84b96a69f1",
+      "profile_id": "d08",
+      "job_id": 7349,
+      "title": "Applied Scientist Intern",
+      "company": "Ramp",
+      "claim": "You know SQL, and they need it",
+      "quote": "SQL Knowledge: experience wrangling data in a modern data warehouse (e.g. Snowflake, BigQuery, Redshift, Clickhouse)",
+      "profile_match": "skill: SQL",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly requires SQL knowledge, matching the candidate's skill."
+      }
+     },
+     {
+      "reason_id": "6c817abd1efc",
+      "profile_id": "d08",
+      "job_id": 2702,
+      "title": "Analytics Engineer Intern",
+      "company": "Coinbase",
+      "claim": "You know SQL, and they need it",
+      "quote": "Develop data pipelines using SQL, ensuring data quality, freshness, and documentation meet production standards.",
+      "profile_match": "skill: SQL",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote requires developing pipelines using SQL, matching the candidate's skill."
+      }
+     },
+     {
+      "reason_id": "53a68ce4f8f3",
+      "profile_id": "d08",
+      "job_id": 2702,
+      "title": "Analytics Engineer Intern",
+      "company": "Coinbase",
+      "claim": "You know Python, and they need it",
+      "quote": "Familiarity with at least one programming language (Python preferred)",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "partial",
+       "relevant": "yes",
+       "why": "Quote states Python is preferred, not strictly required as claimed."
+      }
+     },
+     {
+      "reason_id": "b99d11cb1cb6",
+      "profile_id": "d08",
+      "job_id": 4833,
+      "title": "Master's Machine Learning Internship 2027 (USA)",
+      "company": "Pinterest",
+      "claim": "You know Python, and they need Python",
+      "quote": "Mastery of at least one systems language (Java, C++, Python) and one ML framework (Tensorflow, Pytorch, MLFlow)",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "partial",
+       "relevant": "yes",
+       "why": "Quote accepts Java or C++ instead of strictly requiring Python."
+      }
+     },
+     {
+      "reason_id": "9c3a30578bfb",
+      "profile_id": "d08",
+      "job_id": 4833,
+      "title": "Master's Machine Learning Internship 2027 (USA)",
+      "company": "Pinterest",
+      "claim": "You want a machine learning internship, and they need it",
+      "quote": "Lead your own project start to finish to contribute in cutting-edge research in machine learning and artificial intelligence that can be applied to Pinterest problems",
+      "profile_match": "target role: machine learning intern",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote describes machine learning research work, matching the target role."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 2,
+     "misses": 0
+    }
+   },
+   "d09": {
+    "split": "dev",
+    "top3": [
+     8394,
+     2098,
+     4233
+    ],
+    "ranked": [
+     8394,
+     2098,
+     4233,
+     4236,
+     1471,
+     130,
+     7519,
+     8348,
+     11028,
+     1483,
+     6540,
+     6493,
+     3978,
+     3950,
+     10709,
+     10692,
+     9961,
+     4428,
+     2824,
+     453
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.8851225732931242,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 17,
+     "kept": 14,
+     "kept_exact": 14,
+     "kept_fuzzy": 0,
+     "dropped": 3,
+     "dropped_not_found": 0,
+     "dropped_too_short": 1,
+     "dropped_duplicate": 2,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.824,
+     "examples_dropped": [
+      "too_short: - Python"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 2,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.778,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 10844,
+    "completion_tokens": 3324,
+    "llm_latency_ms": 5970,
+    "reasons": [
+     {
+      "reason_id": "30aaf320e36e",
+      "profile_id": "d09",
+      "job_id": 8394,
+      "title": "Platform Engineer - Database",
+      "company": "Supabase",
+      "claim": "You know PostgreSQL, and they need performance tuning.",
+      "quote": "Performance tuning AWS RDS instances running postgres",
+      "profile_match": "skill: PostgreSQL",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote confirms need for PostgreSQL performance tuning."
+      }
+     },
+     {
+      "reason_id": "dc2ab5ddb86b",
+      "profile_id": "d09",
+      "job_id": 8394,
+      "title": "Platform Engineer - Database",
+      "company": "Supabase",
+      "claim": "You know Python, and they need schema optimizations.",
+      "quote": "Schema and query optimizations across multiple services",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "partial",
+       "relevant": "yes",
+       "why": "Quote supports needing schema optimizations but does not mention Python."
+      }
+     },
+     {
+      "reason_id": "4bd910a5dc49",
+      "profile_id": "d09",
+      "job_id": 2098,
+      "title": "Backend/API Engineer, Money as a Service (Product)",
+      "company": "Stripe",
+      "claim": "You have AWS experience, and they need it.",
+      "quote": "Good understanding and practical knowledge in cloud based services (e.g. gRPC, GraphQL, Docker/Kubernetes, cloud services such as AWS, etc.)",
+      "profile_match": "skill: AWS",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly mentions requiring experience with AWS."
+      }
+     },
+     {
+      "reason_id": "31924e222732",
+      "profile_id": "d09",
+      "job_id": 2098,
+      "title": "Backend/API Engineer, Money as a Service (Product)",
+      "company": "Stripe",
+      "claim": "You are a backend engineer, and they need it.",
+      "quote": "Scope, design, build, and maintain APIs, services, and large-scale systems that reliably and efficiently handle billions of money movement requests",
+      "profile_match": "target role: backend engineer",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote describes backend engineering tasks like building APIs and services."
+      }
+     },
+     {
+      "reason_id": "58e2035c0402",
+      "profile_id": "d09",
+      "job_id": 4233,
+      "title": "Senior Software Engineer (Backend)",
+      "company": "Canonical",
+      "claim": "You know Python, and they need Python APIs.",
+      "quote": "Crafting exceptional, API-first Python code with unit tests, that delivering robust, well-structured systems that scale.",
+      "profile_match": "skill: Python",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote explicitly mentions API-first Python code."
+      }
+     },
+     {
+      "reason_id": "5dd7f8e25106",
+      "profile_id": "d09",
+      "job_id": 4233,
+      "title": "Senior Software Engineer (Backend)",
+      "company": "Canonical",
+      "claim": "You have PostgreSQL experience, and they need it.",
+      "quote": "You have expertise in maintaining and improving large-scale web applications and database management (PostgreSQL a plus)",
+      "profile_match": "skill: PostgreSQL",
+      "judge": {
+       "supports": "yes",
+       "relevant": "yes",
+       "why": "Quote mentions database management with PostgreSQL as a plus."
+      }
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   }
+  }
+ }
+}
