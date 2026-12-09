@@ -141,13 +141,13 @@ def test_rerank_chain_from_settings():
     groq_only = _settings(llm_provider="groq", groq_api_key=SecretStr("k"))
     assert rerank_chain(groq_only) == [("groq", "openai/gpt-oss-20b"), ("groq", "openai/gpt-oss-120b")]
     both = _settings(llm_provider="groq", groq_api_key=SecretStr("k"), gemini_api_key=SecretStr("g"))
-    assert rerank_chain(both)[-1] == ("gemini", "gemini-2.5-flash")  # only with a Gemini key
+    assert rerank_chain(both)[-1] == ("gemini", "gemini-3.5-flash-lite")  # only with a Gemini key
     custom = _settings(llm_provider="groq", groq_api_key=SecretStr("k"),
                        llm_rerank_fallback_models="qwen/qwen3.8-27b, groq:openai/gpt-oss-20b, gemini:gemini-x")
     assert rerank_chain(custom) == [("groq", "openai/gpt-oss-20b"), ("groq", "qwen/qwen3.8-27b")]
     llm = get_llm(both, "rerank")
     assert isinstance(llm, FallbackLLM) and llm.models == ["openai/gpt-oss-20b", "openai/gpt-oss-120b",
-                                                           "gemini-2.5-flash"]
+                                                           "gemini-3.5-flash-lite"]
     assert get_llm(groq_only, "agent").model_name == "openai/gpt-oss-120b"
     assert get_llm(groq_only, "resume").model_name == "openai/gpt-oss-120b"
 
@@ -379,3 +379,44 @@ def test_usage_report_shows_models_steps_users_and_quota_left(env, fresh_db, cap
     line = next(l for l in out.splitlines() if "groq:openai/gpt-oss-20b" in l)
     assert "15,000" in line and "185,000" in line and "92%" in line and " 998 " in line  # 2-day-old row not counted
     assert "agent" in out and "no user (scripts, demo)" in out and str(user.id) in out
+
+
+# --- agent / resume fallback chains -----------------------------------------------------------
+
+def test_agent_and_resume_get_their_own_chains():
+    from app.llm import step_chain
+    s = _settings(llm_provider="groq", groq_api_key=SecretStr("k"), gemini_api_key=SecretStr("g"))
+    expected = [("groq", "openai/gpt-oss-120b"), ("groq", "openai/gpt-oss-20b"), ("gemini", "gemini-3.5-flash-lite")]
+    assert step_chain(s, "agent") == expected and step_chain(s, "resume") == expected
+    agent = get_llm(s, "agent")
+    assert isinstance(agent, FallbackLLM) and agent.models == [m for _, m in expected]
+    assert all(c.step == "agent" for c in agent.clients)
+    no_gemini = _settings(llm_provider="groq", groq_api_key=SecretStr("k"), llm_agent_fallback_models="")
+    assert get_llm(no_gemini, "agent").model_name == "openai/gpt-oss-120b"  # no chain: a plain client
+
+
+@pytest.mark.db
+def test_bot_says_at_capacity_when_every_agent_model_is_out(env):
+    from app.bot.core import AT_CAPACITY
+    from tests.fakes.fake_telegram import FakeChat
+    from tests.test_bot_db import make_core
+    connect = env
+    onboard(connect)
+    chain = FallbackLLM([FakeLLM(model="a", responder=_exhausted), FakeLLM(model="b", responder=_exhausted)])
+    chat = FakeChat(make_core(connect, llm=chain))
+    chat.say("any remote jobs?")
+    assert AT_CAPACITY in chat.text and "/help" in chat.text
+
+
+@pytest.mark.db
+def test_resume_upload_at_capacity_offers_the_questions(env):
+    from app.bot.core import AT_CAPACITY
+    from tests.fakes.fake_telegram import FakeChat
+    from tests.test_bot_db import RESUME_TEXT, make_core
+    connect = env
+    chat = FakeChat(make_core(connect, resume_llm=FakeLLM(responder=_exhausted)))
+    chat.command("start")
+    chat.tap("I agree")
+    chat.tap("Upload my resume")
+    chat.upload(RESUME_TEXT.encode(), "cv.pdf")
+    assert AT_CAPACITY in chat.text and "5 quick questions" in chat.text

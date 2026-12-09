@@ -116,8 +116,10 @@ model(s) of the current re-rank chain; new prompt wording or job text = new vers
 (`LLM_PROVIDER`, REST adapters, no SDK); `get_llm(settings, step)`: `LLM_MODEL_<STEP>` > `LLM_MODEL` >
 provider step default (Groq: re-rank `openai/gpt-oss-20b`, agent/resume `openai/gpt-oss-120b`); steps on one
 model share a rate limiter (Groq limits are per model). Re-rank runs at temperature 0 with `LLM_SEED`
-(Groq only) and is a `FallbackLLM` (`chain.py`) over `LLM_RERANK_FALLBACK_MODELS` (entries without a key
-skipped). Daily quotas: a 429 "per day" (Groq TPD/RPD, Gemini PerDay) raises `LLMQuotaExhausted` with no
+(Groq only). Every step is a `FallbackLLM` (`chain.py`, `step_chain`) over `LLM_<STEP>_FALLBACK_MODELS`
+(`RERANK`/`AGENT`/`RESUME`; entries "model", "provider:model" or a bare provider; without a key skipped;
+Gemini default `gemini-3.5-flash-lite`, 2.5-flash is gone for new keys). Agent/resume all out: the bot says
+"I'm at capacity, try again in a few hours" (resume also offers the no-AI questions). Daily quotas: a 429 "per day" (Groq TPD/RPD, Gemini PerDay) raises `LLMQuotaExhausted` with no
 retry, logs the full provider error, and the model is remembered as exhausted (on its limiter); the chain
 moves to the next model; when all are out the run stops (answers so far are cached). Every call is logged
 in `llm_calls` (step, user via `app/llm/usage.py` contextvar) when a `DbUsageRecorder` is passed (bot,
@@ -149,3 +151,19 @@ python scripts/capacity_sim.py --night 1|2 | --report   # users/day on free tier
 python scripts/match_demo.py [--only N] [--no-cache] [--prompt-version rerank_v1..v4] [--rerank-model M] [--rerank-n N] [-v]   # needs LLM_PROVIDER=gemini|groq + key
 ``` Source tests use saved JSON in `tests/fixtures/`
 via `httpx.MockTransport`; pipeline tests use `tests/fakes/fake_source.py`.
+
+Evals (`evals/`): `profiles.jsonl` (20 profiles, `split` dev 12 / test 8: tune on dev only, test for final
+numbers). `pool.jsonl` = per profile the union of top 15 vector/text/hybrid, deduped by group, shuffled
+`order`, job snapshot; existing profiles are kept (labels stay valid). `labels.jsonl` (0/1/2, null = skip,
+last line wins) and `reason_labels.jsonl` are written by the Streamlit `label_app.py`; store helpers in
+`common.py`, metrics in `metrics.py` (unlabelled = 0; `judged@k` reports coverage). `run.py` re-ranks a
+frozen candidate snapshot (`cache/snapshot.json.gz`) via `engine.rank_pool` (use_cache=False) and sends
+every LLM call through `llm_cache.py` (`cache/llm.jsonl`, keyed by model tag + prompt + sample;
+`--offline` replays only, a miss marks the profile missing). Judge prompt `prompts/judge_reasons_v1.txt`
+must use a different model from the re-rankers. Output `evals/results/<date>_<sha>.json` + `.md`.
+
+```bash
+python -m evals.build_pool                 # needs DB + embedder, no LLM
+streamlit run evals/label_app.py           # label jobs (0/1/2, S skip, U undo), then reasons
+python -m evals.run [--split dev|test|all] [--variants ...] [--stability 3] [--offline] [--no-judge]
+```

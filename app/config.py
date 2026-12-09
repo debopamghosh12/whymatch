@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # tried in order when the re-rank model's daily quota is used up: "model" (same provider),
     # "provider:model", or a provider name (its default model); entries without an API key are skipped
     llm_rerank_fallback_models: str = "groq:openai/gpt-oss-120b,gemini"
+    llm_agent_fallback_models: str = "groq:openai/gpt-oss-20b,gemini"
+    llm_resume_fallback_models: str = "groq:openai/gpt-oss-20b,gemini"
     rerank_batch_size: int = 5
     llm_timeout_s: float = 60.0
     llm_rpm: int | None = None  # requests/minute; None: the provider's free-tier default

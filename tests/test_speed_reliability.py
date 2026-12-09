@@ -319,7 +319,7 @@ def test_worker_rerank_depth_depends_on_request_kind():
 
 def test_rerank_client_uses_temperature_zero_and_seed():
     s = _settings(llm_provider="groq", groq_api_key=SecretStr("k"))
-    rr, agent = get_llm(s, "rerank").clients[0], get_llm(s, "agent")  # rerank: chain 20b -> 120b
+    rr, agent = get_llm(s, "rerank").clients[0], get_llm(s, "agent").clients[0]  # both are chains now
     assert rr.model == "openai/gpt-oss-20b" and rr.temperature == 0.0 and rr.seed == 42
     assert agent.temperature == 0.2  # conversational step keeps a little variety
     seen = []

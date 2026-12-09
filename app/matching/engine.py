@@ -166,6 +166,7 @@ class MatchResult:
     model: str
     matches: list[Match]
     stats: MatchStats
+    ranked: list[Match] = field(default_factory=list)  # every eligible job, best first (evals)
 
 
 def load_prompt(version: str = PROMPT_VERSION) -> tuple[Template, Template]:
@@ -369,42 +370,29 @@ def _is_low(a: JobAssessment) -> bool:
     return a.fit_score < LOW_FIT or a.low_confidence
 
 
-def match_profile(
-    conn: psycopg.Connection,
-    embedder: Embedder,
+def rank_pool(
     llm: LLMClient,
     profile: Profile,
+    full_pool: list[Candidate],
+    stats: MatchStats,
     *,
+    conn: psycopg.Connection | None = None,
     top_k: int = 3,
-    candidates: int = 30,
     rerank_n: int = RERANK_N,
     batch_size: int = 5,
     prompt_version: str = PROMPT_VERSION,
     use_cache: bool = True,
-    record_run: bool = True,
-    exclude_job_ids: list[int] | None = None,
     incremental: bool = False,
-) -> MatchResult:
-    """`incremental` (nightly): cached assessments of any pool job count, not only the first
-    `rerank_n`; the LLM sees only uncached (new or changed) jobs among the first `rerank_n`,
-    and isn't called at all when there are none.
-
-    Raises LLMQuotaExhausted when every model's daily quota is used up (assessments made
-    before that are cached, so a later attempt only asks for the rest)."""
-    if not conn.autocommit:
-        raise ValueError("match_profile needs an autocommit connection (it writes cache rows)")
-    if prompt_version not in PROMPT_SPECS:
-        raise ValueError(f"unknown prompt version {prompt_version!r}; known: {sorted(PROMPT_SPECS)}")
+) -> tuple[list[Match], list[Match]]:
+    """Steps 4-6 on an already built pool (retrieval order): re-rank, ground, pick the top.
+    Returns (shown matches, every eligible match best first). Needs `conn` only for the cache;
+    evals call it with a frozen pool and use_cache=False."""
+    if use_cache and conn is None:
+        raise ValueError("use_cache needs a connection")
     spec = PROMPT_SPECS[prompt_version]
     templates = load_prompt(prompt_version)
-    stats = MatchStats()
     calls_before = len(getattr(llm, "calls", []))
     phash = profile.profile_hash()
-    filters = profile.search_filters(exclude_job_ids)
-    query = profile.query_text()
-
-    # 1-3. retrieve, dealbreakers, near-duplicates
-    full_pool = build_pool(conn, embedder, profile, stats, candidates=candidates, exclude_job_ids=exclude_job_ids)
     head = full_pool[:rerank_n]
 
     def prompt_for(batch: list[Candidate], failed: list[str] | None = None) -> str:
@@ -503,6 +491,47 @@ def match_profile(
         if call.ok:
             stats.models_used[call.model] = stats.models_used.get(call.model, 0) + 1
 
+    return matches, scored
+
+
+def match_profile(
+    conn: psycopg.Connection,
+    embedder: Embedder,
+    llm: LLMClient,
+    profile: Profile,
+    *,
+    top_k: int = 3,
+    candidates: int = 30,
+    rerank_n: int = RERANK_N,
+    batch_size: int = 5,
+    prompt_version: str = PROMPT_VERSION,
+    use_cache: bool = True,
+    record_run: bool = True,
+    exclude_job_ids: list[int] | None = None,
+    incremental: bool = False,
+) -> MatchResult:
+    """`incremental` (nightly): cached assessments of any pool job count, not only the first
+    `rerank_n`; the LLM sees only uncached (new or changed) jobs among the first `rerank_n`,
+    and isn't called at all when there are none.
+
+    Raises LLMQuotaExhausted when every model's daily quota is used up (assessments made
+    before that are cached, so a later attempt only asks for the rest)."""
+    if not conn.autocommit:
+        raise ValueError("match_profile needs an autocommit connection (it writes cache rows)")
+    if prompt_version not in PROMPT_SPECS:
+        raise ValueError(f"unknown prompt version {prompt_version!r}; known: {sorted(PROMPT_SPECS)}")
+    stats = MatchStats()
+    phash = profile.profile_hash()
+    filters = profile.search_filters(exclude_job_ids)
+    query = profile.query_text()
+
+    # 1-3. retrieve, dealbreakers, near-duplicates
+    full_pool = build_pool(conn, embedder, profile, stats, candidates=candidates, exclude_job_ids=exclude_job_ids)
+    matches, scored = rank_pool(llm, profile, full_pool, stats, conn=conn, top_k=top_k, rerank_n=rerank_n,
+                                batch_size=batch_size, prompt_version=prompt_version, use_cache=use_cache,
+                                incremental=incremental)
+    model = getattr(llm, "model_name", "unknown")
+
     run_id = None
     if record_run:
         run_id = conn.execute(
@@ -520,4 +549,5 @@ def match_profile(
         model=model,
         matches=matches,
         stats=stats,
+        ranked=scored,
     )

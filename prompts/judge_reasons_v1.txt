@@ -1,0 +1,27 @@
+You are checking the reasons a job-matching service gave one person for why a job suits them.
+Each reason has a claim (written to the person) and a quote copied from the job posting.
+
+THE PERSON'S PROFILE
+$profile
+
+REASONS ($count)
+$reasons
+
+For EVERY reason, decide two things:
+
+supports: does the quote back up the claim?
+  - "yes": the quote clearly states what the claim says about the job.
+  - "partial": the quote is related but the claim says more than the quote shows
+    (adds a detail, overstates it, or only half of the claim is backed).
+  - "no": the quote does not back the claim, or says something else.
+  Judge only the quote and the claim. Do not use outside knowledge about the company.
+
+relevant: does this reason matter for THIS person's profile (their target roles, skills,
+level, location or stated goals)?
+  - "yes": it connects to something in the profile.
+  - "no": generic (e.g. company perks, "fast-paced team") or about something the person
+    didn't ask for.
+
+Return JSON: {"verdicts": [{"id": <reason id>, "supports": "yes"|"partial"|"no",
+"relevant": "yes"|"no", "why": "<at most 15 words>"}, ...]} with exactly one verdict per
+reason id: $ids

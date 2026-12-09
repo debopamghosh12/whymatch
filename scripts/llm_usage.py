@@ -39,7 +39,12 @@ def _table(title: str, header: list[str], rows: list[list]) -> None:
 def report(conn, hours: int = 24) -> None:
     window = (hours,)
     since = conn.execute("SELECT min(created_at) FROM llm_calls").fetchone()[0]
-    print(f"LLM usage, last {hours}h" + (f" (logging since {since:%Y-%m-%d %H:%M %Z})" if since else ""))
+    print(f"LLM usage, last {hours}h")
+    if since:
+        print(f"Note: calls are logged since {since:%Y-%m-%d %H:%M %Z}; usage before that (and from other tools "
+              "on the same API key) isn't counted, so 'left' may be lower in reality.")
+    else:
+        print("Note: no calls logged yet; usage before logging started isn't counted.")
 
     per_model = conn.execute(
         """SELECT provider, model, count(*), count(*) FILTER (WHERE ok),

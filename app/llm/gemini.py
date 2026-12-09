@@ -9,7 +9,7 @@ import httpx
 from app.llm.base import BaseLLM, Completion, LLMError
 from app.llm.http import post_json
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"  # gemini-2.5-flash: 404 "no longer available to new users"
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 FREE_TIER_RPM = 10
 FREE_TIER_TPM = 250_000

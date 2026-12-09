@@ -31,11 +31,12 @@ from app.bot.messages import (
 )
 from app.bot.questions import BY_KEY, QUESTIONS, AnswerError, Question, answer, build_profile
 from app.bot.resume import ResumeError, clean_resume, extract_profile, pdf_to_text
-from app.llm.base import LLMClient, LLMError
+from app.llm.base import LLMClient, LLMError, LLMQuotaExhausted
 from app.llm.usage import current_user
 from app.profile import Profile
 
 logger = logging.getLogger(__name__)
+AT_CAPACITY = "I'm at capacity, try again in a few hours."
 
 
 @dataclass(frozen=True)
@@ -249,6 +250,10 @@ class BotCore:
             draft = extract_profile(self.resume_llm or self.llm, resume_text)
         except ResumeError as exc:
             return r.say(user.chat_id, str(exc), [[Button("✍️ Answer 5 quick questions", "m:q")]])
+        except LLMQuotaExhausted:
+            logger.warning("resume extraction: every model's daily quota is used up (user %s)", user.id)
+            return r.say(user.chat_id, AT_CAPACITY + " Or answer 5 quick questions now (no AI needed).",
+                         [[Button("✍️ Answer 5 quick questions", "m:q")]])
         except LLMError:
             logger.exception("resume extraction failed for user %s", user.id)
             return r.say(user.chat_id, "Sorry, I couldn't read it right now. Please try again in a minute, "
@@ -411,6 +416,9 @@ class BotCore:
         ctx = AgentContext(profile, store.recent_deliveries(conn, user.id, limit=8), turns, summary)
         try:
             step = decide(self.llm, ctx, text)
+        except LLMQuotaExhausted:
+            logger.warning("agent: every model's daily quota is used up (user %s)", user.id)
+            return r.say(user.chat_id, AT_CAPACITY + " Commands still work: /help")
         except LLMError:
             logger.exception("agent call failed for user %s", user.id)
             return r.say(user.chat_id, "Sorry, I can't answer right now (the AI service is busy). "

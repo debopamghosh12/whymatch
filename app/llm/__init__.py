@@ -23,7 +23,7 @@ from app.llm.ratelimit import RateLimiter
 __all__ = [
     "BaseLLM", "CallRecord", "Completion", "FakeLLM", "GeminiClient", "GroqClient", "LLMClient",
     "LLMError", "LLMOutputError", "LLMQuotaExhausted", "AllQuotaExhausted", "FallbackLLM", "RateLimiter",
-    "get_llm", "rerank_chain",
+    "get_llm", "rerank_chain", "step_chain",
 ]
 
 
@@ -69,14 +69,14 @@ def _client(s: Settings, provider: str, model: str | None, step: Step | None, re
     )
 
 
-def rerank_chain(s: Settings) -> list[tuple[str, str | None]]:
-    """(provider, model) for the re-rank step: the primary, then LLM_RERANK_FALLBACK_MODELS.
+def step_chain(s: Settings, step: Step) -> list[tuple[str, str]]:
+    """(provider, model) for a step: its primary model, then LLM_<STEP>_FALLBACK_MODELS.
 
     Entries: "model" (on LLM_PROVIDER), "provider:model", or a bare provider name for its
     default model. Providers without an API key and repeats are skipped."""
-    primary = (s.llm_provider, model_for(s, "rerank") or PROVIDERS[s.llm_provider][0].DEFAULT_MODEL)
+    primary = (s.llm_provider, model_for(s, step) or PROVIDERS[s.llm_provider][0].DEFAULT_MODEL)
     chain = [primary]
-    for raw in (s.llm_rerank_fallback_models or "").split(","):
+    for raw in (getattr(s, f"llm_{step}_fallback_models", "") or "").split(","):
         entry = raw.strip()
         if not entry:
             continue
@@ -88,23 +88,26 @@ def rerank_chain(s: Settings) -> list[tuple[str, str | None]]:
             provider, model = s.llm_provider, entry
         key = getattr(s, PROVIDERS[provider][2])
         if key is None or not key.get_secret_value():
-            logger.info("re-rank fallback %s:%s skipped (no %s)", provider, model, PROVIDERS[provider][2].upper())
+            logger.info("%s fallback %s:%s skipped (no %s)", step, provider, model, PROVIDERS[provider][2].upper())
             continue
         if (provider, model) not in chain:
             chain.append((provider, model))
     return chain
 
 
+def rerank_chain(s: Settings) -> list[tuple[str, str]]:
+    return step_chain(s, "rerank")
+
+
 def get_llm(settings: Settings | None = None, step: Step | None = None, *, recorder=None) -> LLMClient:
     """Client for one pipeline step (model chosen by LLM_MODEL_<STEP> / LLM_MODEL / provider default).
 
-    The re-rank step gets a FallbackLLM when LLM_RERANK_FALLBACK_MODELS adds usable models.
-    `recorder` (e.g. app.llm.usage.DbUsageRecorder) logs every call."""
+    A step gets a FallbackLLM when LLM_<STEP>_FALLBACK_MODELS adds usable models (each
+    model has its own daily quota). `recorder` (e.g. app.llm.usage.DbUsageRecorder) logs every call."""
     s = settings or get_settings()
     if s.llm_provider == "fake":
         return FakeLLM()
-    if step == "rerank":
-        chain = rerank_chain(s)
-        clients = [_client(s, provider, model, step, recorder) for provider, model in chain]
-        return clients[0] if len(clients) == 1 else FallbackLLM(clients)
-    return _client(s, s.llm_provider, model_for(s, step), step, recorder)
+    if step is None:
+        return _client(s, s.llm_provider, model_for(s, None), None, recorder)
+    clients = [_client(s, provider, model, step, recorder) for provider, model in step_chain(s, step)]
+    return clients[0] if len(clients) == 1 else FallbackLLM(clients)
