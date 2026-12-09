@@ -124,7 +124,7 @@ def answer(key: str, text: str) -> dict[str, Any]:
 
 def build_profile(draft: dict[str, Any]) -> Profile:
     """A finished draft -> Profile (raises pydantic ValidationError if incomplete)."""
-    data = dict(draft)
+    data = {k: v for k, v in draft.items() if v is not None}  # e.g. remote_ok not answered yet
     data.setdefault("functions", functions_for(data.get("target_roles", [])))
     data.setdefault("seniority", seniority_for(float(data.get("years_exp", 0))))
     return Profile.model_validate(data)

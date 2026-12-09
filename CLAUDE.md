@@ -102,7 +102,7 @@ wording = new prompt file + version. LLM via `app/llm/` (`LLM_PROVIDER`, REST ad
 Bot (`app/bot/`): `core.py` is Telegram-free (events in, `Response`s out; state in `users.state`);
 `telegram_app.py` is the python-telegram-bot adapter (polling or webhook by `TELEGRAM_MODE`).
 Nothing is stored before the consent button. Resume: pypdf -> contact details redacted -> one LLM
-call (`prompts/resume_extract_v1.txt`). Free text -> `agent.py`: exactly one LLM call per message
+call (`prompts/resume_extract_v2.txt`; remote_ok null = ask the user before confirming). Free text -> `agent.py`: exactly one LLM call per message
 (`prompts/agent_v1.txt`), at most one tool, tools run in code (explain_match shows the stored grounded
 reasons, never new LLM text); last 10 turns + rolling summary in `agent_memory`, folded by that same call.
 `/matches` -> `match_requests` queue (`queue.py`, claim = FOR UPDATE SKIP LOCKED, on-demand before

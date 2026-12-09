@@ -17,7 +17,7 @@ from app.llm.base import LLMClient
 from app.bot.questions import functions_for, parse_country, seniority_for
 from app.matching.engine import PROMPTS_DIR
 
-PROMPT_VERSION = "resume_extract_v1"
+PROMPT_VERSION = "resume_extract_v2"  # v2: remote_ok null when not stated
 MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_PAGES = 10
 MAX_RESUME_CHARS = 8000  # ~2k tokens: enough for a 2-page resume
@@ -37,7 +37,7 @@ class ResumeExtract(BaseModel):
     years_exp: float = Field(default=0, ge=0, le=50)
     student: bool = False
     countries: list[str] = Field(default_factory=list, max_length=20)
-    remote_ok: bool = False
+    remote_ok: bool | None = None  # None: the resume doesn't say; the bot asks
 
 
 def pdf_to_text(data: bytes) -> str:

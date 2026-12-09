@@ -473,3 +473,63 @@ def test_explain_unknown_job_asks_which(env):
     chat = FakeChat(make_core(connect, llm))
     chat.say("why that one?")
     assert "only explain jobs I've sent you" in chat.text
+
+
+def _resume_draft(connect, extract):
+    """A user whose resume-derived draft is waiting for confirmation."""
+    chat = FakeChat(make_core(connect, FakeLLM.scripted([extract])))
+    chat.command("start")
+    chat.tap("I agree")
+    chat.tap("resume")
+    chat.upload(RESUME_TEXT.encode())
+    return chat
+
+
+def test_commands_while_confirming_keep_the_draft(env):
+    connect, _ = env
+    chat = _resume_draft(connect, EXTRACT)
+    for command in ("matches", "profile", "pause", "start"):
+        chat.command(command)
+        assert chat.text.startswith("Please confirm your profile first")
+        assert "Backend developer" in chat.text
+        assert chat.messages[-1].button_labels() == ["👍 Looks right", "✏️ Edit"]
+    chat.press("find")
+    assert chat.text.startswith("Please confirm your profile first")
+    chat.command("help")
+    assert "/matches" in chat.text
+    with connect() as conn:
+        user = store.get_user(conn, 1001)
+        assert user.state["step"] == "confirm" and user.state["draft"]["skills"] == EXTRACT["skills"]
+        assert not user.paused and store.get_profile(conn, user.id) is None
+        assert conn.execute("SELECT count(*) FROM match_requests").fetchone()[0] == 0
+    chat.tap("Looks right")
+    chat.command("matches")
+    assert "Working on it" in chat.text
+
+
+def test_remote_question_when_resume_does_not_say(env):
+    connect, _ = env
+    chat = _resume_draft(connect, {**EXTRACT, "remote_ok": None})
+    assert "<b>Remote:</b> ?" in chat.text and "Open to remote jobs?" in chat.text
+    assert chat.messages[-1].button_labels() == ["Yes", "No"]
+    chat.command("matches")  # still guarded, still asking
+    assert "Please confirm your profile first" in chat.text and "Open to remote jobs?" in chat.text
+    chat.press("ok")  # an old "Looks right" can't skip the question
+    assert "Open to remote jobs?" in chat.text
+    chat.tap("Yes")
+    assert "<b>Remote:</b> yes" in chat.text and chat.messages[-1].button_labels() == ["👍 Looks right", "✏️ Edit"]
+    chat.tap("Looks right")
+    with connect() as conn:
+        profile, _ = store.get_profile(conn, store.get_user(conn, 1001).id)
+    assert profile.remote_ok is True
+
+
+def test_remote_question_accepts_typed_no(env):
+    connect, _ = env
+    chat = _resume_draft(connect, {**EXTRACT, "remote_ok": None})
+    chat.say("no")
+    assert "<b>Remote:</b> no" in chat.text
+    chat.tap("Looks right")
+    with connect() as conn:
+        profile, _ = store.get_profile(conn, store.get_user(conn, 1001).id)
+    assert profile.remote_ok is False and not profile.remote_only

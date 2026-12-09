@@ -116,6 +116,10 @@ class BotCore:
                     r.toast = "Please tap /start first"
                 return r.say(event.chat_id, "Tap /start to begin.")
             store.touch(conn, user.id)
+            if self._awaiting_confirm(user) and (
+                    (isinstance(event, Command) and event.name not in ("delete", "edit"))
+                    or (isinstance(event, Callback) and event.data == "find")):
+                return self._confirm_first(user, r)
             if isinstance(event, Command):
                 return self._command(conn, user, event, r)
             if isinstance(event, Callback):
@@ -129,6 +133,8 @@ class BotCore:
     def _start(self, conn, user: store.User | None, event: Command, r: Response) -> Response:
         if user is not None and user.consent_at is not None:
             store.touch(conn, user.id)
+            if self._awaiting_confirm(user):
+                return self._confirm_first(user, r)
             if store.get_profile(conn, user.id):
                 store.set_state(conn, user.id, {})
                 return r.say(event.chat_id, "Welcome back! 👋\n\n" + HELP)
@@ -198,13 +204,31 @@ class BotCore:
         return r.say(user.chat_id, "Your profile is saved ✅\n\n" + format_profile(profile)
                      + "\n\nI'll send new matches every morning. Want some now?", FIND_BUTTON)
 
-    def _show_draft(self, chat_id: int, draft: dict[str, Any], r: Response) -> Response:
+    def _show_draft(self, chat_id: int, draft: dict[str, Any], r: Response, intro: str | None = None) -> Response:
         try:
             text = format_profile(build_profile(draft))
         except ValidationError:
             text = esc(draft)
-        return r.say(chat_id, "Here's what I got from your resume:\n\n" + text,
-                     [[Button("👍 Looks right", "ok"), Button("✏️ Edit", "edit")]])
+        if draft.get("remote_ok") is None:  # the resume didn't say: ask before confirming
+            text = text.replace("<b>Remote:</b> no", "<b>Remote:</b> ?")
+            buttons = [[Button("Yes", "rm:yes"), Button("No", "rm:no")]]
+            text += "\n\n<b>Open to remote jobs?</b>"
+        else:
+            buttons = [[Button("👍 Looks right", "ok"), Button("✏️ Edit", "edit")]]
+        return r.say(chat_id, (intro or "Here's what I got from your resume:") + "\n\n" + text, buttons)
+
+    def _set_draft_remote(self, conn, user: store.User, value: bool, r: Response) -> Response:
+        draft = {**user.state["draft"], "remote_ok": value}
+        store.set_state(conn, user.id, {**user.state, "draft": draft})
+        return self._show_draft(user.chat_id, draft, r, "Got it. Here's your profile:")
+
+    def _confirm_first(self, user: store.User, r: Response) -> Response:
+        """Commands while a resume draft awaits confirmation: keep the draft, ask again."""
+        return self._show_draft(user.chat_id, user.state["draft"], r, "Please confirm your profile first.")
+
+    @staticmethod
+    def _awaiting_confirm(user: store.User | None) -> bool:
+        return bool(user and user.state.get("step") == "confirm" and user.state.get("draft") is not None)
 
     def _document(self, conn, user: store.User, event: Document, r: Response) -> Response:
         is_pdf = (event.mime_type == "application/pdf") or (event.file_name or "").lower().endswith(".pdf")
@@ -285,7 +309,15 @@ class BotCore:
                 r.toast = "Already saved"
                 return r
             r.replace_buttons = []
+            if state["draft"].get("remote_ok") is None:
+                return self._show_draft(chat, state["draft"], r, "One more thing first.")
             return self._save_new_profile(conn, user, state["draft"], state.get("resume_text"), r)
+        if data in ("rm:yes", "rm:no"):
+            if not self._awaiting_confirm(user):
+                r.toast = "That button has expired"
+                return r
+            r.replace_buttons = []
+            return self._set_draft_remote(conn, user, data == "rm:yes", r)
         if data == "edit":
             return self._edit_menu(conn, user, r)
         if data.startswith("ef:") and data[3:] in BY_KEY:
@@ -332,6 +364,9 @@ class BotCore:
             return r.say(user.chat_id, "Please send your resume as a PDF file, or answer questions instead.",
                          [[Button("✍️ Answer 5 quick questions", "m:q")]])
         if step == "confirm":
+            reply = event.text.strip().lower().rstrip("!.")
+            if user.state["draft"].get("remote_ok") is None and reply in ("yes", "y", "no", "n"):
+                return self._set_draft_remote(conn, user, reply.startswith("y"), r)
             return self._show_draft(user.chat_id, user.state["draft"], r)
         if step == "edit_pick":
             store.set_state(conn, user.id, {})

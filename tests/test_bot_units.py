@@ -79,9 +79,14 @@ def test_explanation_has_all_reasons_and_profile_items():
     assert text.count("<i>") == 3 and "[skill: React]" in text and "Onsite only" in text
 
 
-def test_profile_summary():
-    text = format_profile(PROFILE.model_copy(update={"remote_only": True}))
-    assert "Backend developer" in text and "IN: remote only" in text
+@pytest.mark.parametrize(("update", "shown"), [
+    ({}, "<b>Remote:</b> no"),
+    ({"remote_ok": True}, "<b>Remote:</b> yes"),
+    ({"remote_only": True, "remote_ok": True}, "<b>Remote:</b> only (no onsite or hybrid)"),
+])
+def test_profile_summary_shows_remote_explicitly(update, shown):
+    text = format_profile(PROFILE.model_copy(update=update))
+    assert "Backend developer" in text and "<b>Locations:</b> IN" in text and shown in text
 
 
 # --- profile additions ---------------------------------------------------------------

@@ -90,16 +90,14 @@ def format_explanation(details: dict[str, Any]) -> str:
 
 
 def format_profile(profile: Profile) -> str:
-    if profile.remote_only:
-        where = (", ".join(profile.countries) + ": " if profile.countries else "") + "remote only"
-    else:
-        where = (", ".join(profile.countries) or "anywhere") + (" + remote" if profile.remote_ok else "")
+    remote = "only (no onsite or hybrid)" if profile.remote_only else "yes" if profile.remote_ok else "no"
     rows = [
         ("Roles", ", ".join(profile.target_roles)),
         ("Skills", ", ".join(profile.skills) or "-"),
         ("Experience", f"{profile.years_exp:g} years"),
         ("Level", ", ".join(profile.seniority) or "any"),
-        ("Where", where),
+        ("Locations", ", ".join(profile.countries) or "anywhere"),
+        ("Remote", remote),
         ("Dealbreakers", "; ".join(profile.dealbreakers) or "none"),
     ]
     if profile.min_pay:
