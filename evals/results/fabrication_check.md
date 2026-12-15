@@ -76,31 +76,15 @@ Not-found examples:
 - d03 job 10991 (best 0.00): Write clean, testable Python in our production stack
 - d12 job 4268 (best 0.33): You have interest in, or willingness to learn about any of the following: Ubuntu Linux - kernel or userspace, Kubernetes, OpenStack, Ceph, QEMU/KVM, LXC/LXD, Py
 
-## Estimate: re-running rerank_v1 and rerank_v4 on dev
-
-Calibrated on the 35 cached rerank_v4 first-pass replies: 0.228 prompt tokens per prompt character, 797 completion tokens per batch; 0.34 re-asks per batch at 2,016 tokens each (in + out). v1's re-ask rate may be higher: that is exactly the unknown.
-
-| version | dev profiles | 1st-pass batches | uncached batches | prompt chars | est. tokens, all batches | est. tokens, uncached only |
-|---|---|---|---|---|---|---|
-| rerank_v1 | 12 | 35 | 0 | 488,773 | ~163,753 | **~0** |
-| rerank_v4 | 12 | 35 | 0 | 490,750 | ~164,205 | **~0** |
-
-Re-rank tokens on `openai/gpt-oss-20b`: **~0** with the cache (~327,958 from scratch). Groq free tier for that model: 200,000 tokens/day, 1,000 requests/day (`app/llm/quotas.py`), 8,000 tokens/minute, so expect it to span two days. Judge calls go to Gemini and are extra unless `--no-judge`.
-
-Command (not run), dev only, both variants, no judge:
-
-```bash
-python -m evals.run --split dev --variants "rerank_v1@groq:openai/gpt-oss-20b,rerank_v4@groq:openai/gpt-oss-20b" --no-judge
-python -m evals.fabrication_check   # then re-measure from the new cache rows
-```
-
-A daily-quota stop is resumable: re-running the same command replays the cached replies and asks only for the rest.
-
 ## Where "27% -> 3%" came from
 
 Searched 2026-12-15, with no hits for "27%", "3%" (as a grounding figure) or "fabricat":
 the repo excluding .venv (README, CLAUDE.md, DEPLOY_AWS.md, docs/, evals/ including both
 results reports, scripts/, app/ comments, prompts/), `git log --all -S "27%" --oneline` (no commits) and
-`git log --all --grep "fabricat" -i --oneline` (no commits). The only grounding figure on record is
-88% kept / proposed for rerank_v4 on 9 dev profiles (`evals/results/2026-12-09_31aa6a6.md:49`, `README.md:60`).
+`git log --all --grep "fabricat" -i --oneline` (no commits).
+
+Use the measured v1 vs v4 numbers in the table at the top of this report instead:
+
+- rerank_v1 @ groq:openai/gpt-oss-20b@t0.0/s42: fabricated 14.8% (39/263 quotes, 33 of them prompt metadata), full pass 73.4%, on 12 dev profiles.
+- rerank_v4 @ groq:openai/gpt-oss-20b@t0.0/s42: fabricated 1.2% (2/160 quotes, 0 of them prompt metadata), full pass 88.8%, on 12 dev profiles.
 
