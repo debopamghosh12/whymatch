@@ -1,0 +1,4141 @@
+{
+ "meta": {
+  "date": "2026-12-15",
+  "git": "1c5e575",
+  "rerank_n": 12,
+  "judge": null,
+  "offline": false,
+  "snapshot": "2026-12-09 (10857 active jobs)",
+  "variants": [
+   "rerank_v1@groq:openai/gpt-oss-20b",
+   "rerank_v4@groq:openai/gpt-oss-20b"
+  ],
+  "cache": {
+   "entries": 110
+  },
+  "incomplete": []
+ },
+ "splits": {
+  "dev": {
+   "baseline": {
+    "profiles": 12,
+    "labelled_jobs": 225,
+    "great_jobs": 57,
+    "ranking": {
+     "ndcg@3": 0.5820258162495398,
+     "ndcg@10": 0.6581198187975131,
+     "p@3": 0.611111111111111,
+     "p@3_great": 0.4444444444444444,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.7027417027417028,
+      "recall@20": 0.8246753246753247,
+      "judged@20": 0.888425925925926,
+      "profiles_with_great": 11
+     },
+     "text": {
+      "recall@12": 0.6966089466089466,
+      "recall@20": 0.7225829725829725,
+      "judged@20": 0.9500000000000001,
+      "profiles_with_great": 11
+     },
+     "hybrid": {
+      "recall@12": 0.816017316017316,
+      "recall@20": 0.8953823953823954,
+      "judged@20": 0.9384259259259259,
+      "profiles_with_great": 11
+     }
+    }
+   },
+   "ranking": {
+    "profiles": [
+     "d01",
+     "d02",
+     "d03",
+     "d04",
+     "d05",
+     "d06",
+     "d07",
+     "d08",
+     "d09",
+     "d10",
+     "d11",
+     "d12"
+    ],
+    "excluded": [],
+    "not_run": [],
+    "rows": [
+     {
+      "name": "hybrid alone",
+      "n": 12,
+      "ndcg@3": 0.5820258162495398,
+      "ndcg@10": 0.6581198187975131,
+      "p@3": 0.611111111111111,
+      "p@3_great": 0.4444444444444444,
+      "judged@3": 1.0,
+      "judged@10": 1.0
+     },
+     {
+      "name": "+ rerank_v1@groq:openai/gpt-oss-20b",
+      "n": 12,
+      "status": "ok",
+      "ndcg@3": 0.7302469847234015,
+      "ndcg@10": 0.6931267475099095,
+      "p@3": 0.75,
+      "p@3_great": 0.611111111111111,
+      "judged@3": 1.0,
+      "judged@10": 1.0
+     },
+     {
+      "name": "+ rerank_v4@groq:openai/gpt-oss-20b",
+      "n": 12,
+      "status": "ok",
+      "ndcg@3": 0.8035948963114268,
+      "ndcg@10": 0.7305384784807369,
+      "p@3": 0.75,
+      "p@3_great": 0.6666666666666666,
+      "judged@3": 1.0,
+      "judged@10": 1.0
+     }
+    ],
+    "per_profile": {
+     "d01": {
+      "in_comparison": true,
+      "great": 9,
+      "hybrid alone": {
+       "ndcg@3": 0.8435737579924145,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 1.0,
+       "p@3_great": 1.0
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 1.0,
+       "p@3_great": 1.0
+      }
+     },
+     "d02": {
+      "in_comparison": true,
+      "great": 4,
+      "hybrid alone": {
+       "ndcg@3": 0.7653606369886218,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.7653606369886218,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 1.0,
+       "p@3_great": 1.0
+      }
+     },
+     "d03": {
+      "in_comparison": true,
+      "great": 2,
+      "hybrid alone": {
+       "ndcg@3": 0.9072836011519267,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.6291344046077069,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.8344475896326595,
+       "p@3_great": 0.6666666666666666
+      }
+     },
+     "d04": {
+      "in_comparison": true,
+      "great": 7,
+      "hybrid alone": {
+       "ndcg@3": 0.7653606369886218,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.8435737579924145,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.7039180890341348,
+       "p@3_great": 0.6666666666666666
+      }
+     },
+     "d05": {
+      "in_comparison": true,
+      "great": 9,
+      "hybrid alone": {
+       "ndcg@3": 0.8026120593560899,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 1.0,
+       "p@3_great": 1.0
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 1.0,
+       "p@3_great": 1.0
+      }
+     },
+     "d06": {
+      "in_comparison": true,
+      "great": 7,
+      "hybrid alone": {
+       "ndcg@3": 0.374295031969658,
+       "p@3_great": 0.3333333333333333
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.8435737579924145,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 1.0,
+       "p@3_great": 1.0
+      }
+     },
+     "d07": {
+      "in_comparison": true,
+      "great": 2,
+      "hybrid alone": {
+       "ndcg@3": 0.11699506935449569,
+       "p@3_great": 0.0
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.5562983930884396,
+       "p@3_great": 0.3333333333333333
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.5562983930884396,
+       "p@3_great": 0.3333333333333333
+      }
+     },
+     "d08": {
+      "in_comparison": true,
+      "great": 4,
+      "hybrid alone": {
+       "ndcg@3": 0.2960819109658653,
+       "p@3_great": 0.3333333333333333
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.687147515984829,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.8435737579924145,
+       "p@3_great": 0.6666666666666666
+      }
+     },
+     "d09": {
+      "in_comparison": true,
+      "great": 7,
+      "hybrid alone": {
+       "ndcg@3": 0.8435737579924145,
+       "p@3_great": 0.6666666666666666
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 1.0,
+       "p@3_great": 1.0
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 1.0,
+       "p@3_great": 1.0
+      }
+     },
+     "d10": {
+      "in_comparison": true,
+      "great": 3,
+      "hybrid alone": {
+       "ndcg@3": 0.45250815297345076,
+       "p@3_great": 0.3333333333333333
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.374295031969658,
+       "p@3_great": 0.3333333333333333
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.33333333333333337,
+       "p@3_great": 0.3333333333333333
+      }
+     },
+     "d11": {
+      "in_comparison": true,
+      "great": 0,
+      "hybrid alone": {
+       "ndcg@3": null,
+       "p@3_great": 0.0
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": null,
+       "p@3_great": 0.0
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": null,
+       "p@3_great": 0.0
+      }
+     },
+     "d12": {
+      "in_comparison": true,
+      "great": 3,
+      "hybrid alone": {
+       "ndcg@3": 0.23463936301137825,
+       "p@3_great": 0.3333333333333333
+      },
+      "+ rerank_v1@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.33333333333333337,
+       "p@3_great": 0.3333333333333333
+      },
+      "+ rerank_v4@groq:openai/gpt-oss-20b": {
+       "ndcg@3": 0.5679726963447116,
+       "p@3_great": 0.3333333333333333
+      }
+     }
+    }
+   },
+   "variants": [
+    {
+     "variant": "rerank_v1@groq:openai/gpt-oss-20b",
+     "status": "ok",
+     "profiles": 12,
+     "missing": [],
+     "ndcg@3": 0.7302469847234015,
+     "ndcg@10": 0.6931267475099095,
+     "p@3": 0.75,
+     "p@3_great": 0.611111111111111,
+     "judged@3": 1.0,
+     "judged@10": 1.0,
+     "grounding_all": {
+      "kept": 193,
+      "proposed": 263,
+      "pass_rate": 0.7338403041825095
+     },
+     "grounding_shown": {
+      "kept": 78,
+      "proposed": 96,
+      "pass_rate": 0.8125
+     },
+     "jobs_lost": 0,
+     "prompt_tokens_per_profile": 0.0,
+     "completion_tokens_per_profile": 0.0,
+     "llm_latency_s_per_profile": 7.884333333333333,
+     "judge": {
+      "judged": 0
+     }
+    },
+    {
+     "variant": "rerank_v4@groq:openai/gpt-oss-20b",
+     "status": "ok",
+     "profiles": 12,
+     "missing": [],
+     "ndcg@3": 0.8035948963114268,
+     "ndcg@10": 0.7305384784807369,
+     "p@3": 0.75,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0,
+     "grounding_all": {
+      "kept": 142,
+      "proposed": 160,
+      "pass_rate": 0.8875
+     },
+     "grounding_shown": {
+      "kept": 68,
+      "proposed": 77,
+      "pass_rate": 0.8831168831168831
+     },
+     "jobs_lost": 0,
+     "prompt_tokens_per_profile": 11074.666666666666,
+     "completion_tokens_per_profile": 2609.0833333333335,
+     "llm_latency_s_per_profile": 5.731000000000001,
+     "judge": {
+      "judged": 0
+     }
+    }
+   ],
+   "stability": {
+    "runs": 3,
+    "profiles": 0,
+    "mean_top3_overlap": null
+   },
+   "agreement": {
+    "n": 0
+   }
+  }
+ },
+ "per_profile": {
+  "baseline": {
+   "d01": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.8435737579924145,
+     "ndcg@10": 0.7856636209534749,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.4444444444444444,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 0.8888888888888888
+     },
+     "text": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 0.7777777777777778,
+      "recall@20": 0.7777777777777778,
+      "judged@20": 0.8888888888888888
+     }
+    },
+    "labelled": 19,
+    "great": 9
+   },
+   "d02": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.7653606369886218,
+     "ndcg@10": 0.7558941478448646,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 0.8333333333333334
+     },
+     "text": {
+      "recall@12": 0.5,
+      "recall@20": 0.5,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 0.8333333333333334
+     }
+    },
+    "labelled": 15,
+    "great": 4
+   },
+   "d03": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.9072836011519267,
+     "ndcg@10": 0.9668393766636549,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     },
+     "text": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 12,
+    "great": 2
+   },
+   "d04": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.7653606369886218,
+     "ndcg@10": 0.5022928049375412,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.5714285714285714,
+      "recall@20": 0.7142857142857143,
+      "judged@20": 0.75
+     },
+     "text": {
+      "recall@12": 0.5714285714285714,
+      "recall@20": 0.5714285714285714,
+      "judged@20": 0.85
+     },
+     "hybrid": {
+      "recall@12": 0.5714285714285714,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 0.9
+     }
+    },
+    "labelled": 23,
+    "great": 7
+   },
+   "d05": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.8026120593560899,
+     "ndcg@10": 0.881178426580661,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 0.75
+     },
+     "text": {
+      "recall@12": 0.8888888888888888,
+      "recall@20": 0.8888888888888888,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 0.8888888888888888,
+      "recall@20": 1.0,
+      "judged@20": 0.9
+     }
+    },
+    "labelled": 19,
+    "great": 9
+   },
+   "d06": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.374295031969658,
+     "ndcg@10": 0.5188663614360493,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.7142857142857143,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 1.0
+     },
+     "text": {
+      "recall@12": 0.7142857142857143,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 0.7142857142857143,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 15,
+    "great": 7
+   },
+   "d07": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.11699506935449569,
+     "ndcg@10": 0.26993465614571843,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.0,
+      "recall@20": 0.5,
+      "judged@20": 0.85
+     },
+     "text": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 0.9
+     },
+     "hybrid": {
+      "recall@12": 0.5,
+      "recall@20": 0.5,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 25,
+    "great": 2
+   },
+   "d08": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.2960819109658653,
+     "ndcg@10": 0.6002639051811068,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     },
+     "text": {
+      "recall@12": 0.75,
+      "recall@20": 0.75,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 14,
+    "great": 4
+   },
+   "d09": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.8435737579924145,
+     "ndcg@10": 0.8824349491589282,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 0.8
+     },
+     "text": {
+      "recall@12": 0.5714285714285714,
+      "recall@20": 0.7142857142857143,
+      "judged@20": 0.8
+     },
+     "hybrid": {
+      "recall@12": 0.8571428571428571,
+      "recall@20": 0.8571428571428571,
+      "judged@20": 0.9
+     }
+    },
+    "labelled": 22,
+    "great": 7
+   },
+   "d10": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.45250815297345076,
+     "ndcg@10": 0.4969234008484142,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 1.0,
+      "judged@20": 0.8888888888888888
+     },
+     "text": {
+      "recall@12": 0.3333333333333333,
+      "recall@20": 0.3333333333333333,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 1.0,
+      "judged@20": 0.8888888888888888
+     }
+    },
+    "labelled": 17,
+    "great": 3
+   },
+   "d11": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": null,
+     "ndcg@10": null,
+     "p@3": 0.0,
+     "p@3_great": 0.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": null,
+      "recall@20": null,
+      "judged@20": 0.9
+     },
+     "text": {
+      "recall@12": null,
+      "recall@20": null,
+      "judged@20": 0.85
+     },
+     "hybrid": {
+      "recall@12": null,
+      "recall@20": null,
+      "judged@20": 0.95
+     }
+    },
+    "labelled": 27,
+    "great": 0
+   },
+   "d12": {
+    "split": "dev",
+    "ranking": {
+     "ndcg@3": 0.23463936301137825,
+     "ndcg@10": 0.5790263570222313,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "retrieval": {
+     "vector": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 1.0
+     },
+     "text": {
+      "recall@12": 0.6666666666666666,
+      "recall@20": 0.6666666666666666,
+      "judged@20": 1.0
+     },
+     "hybrid": {
+      "recall@12": 1.0,
+      "recall@20": 1.0,
+      "judged@20": 1.0
+     }
+    },
+    "labelled": 17,
+    "great": 3
+   }
+  },
+  "rerank_v1@groq:openai/gpt-oss-20b": {
+   "d01": {
+    "split": "dev",
+    "top3": [
+     10408,
+     11016,
+     10992
+    ],
+    "ranked": [
+     10408,
+     11016,
+     10992,
+     11025,
+     5963,
+     9437,
+     11131,
+     10984,
+     9974,
+     5497,
+     9433,
+     5533,
+     10553,
+     10999,
+     9964,
+     6613,
+     10989
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.796285828970784,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 18,
+     "kept": 12,
+     "kept_exact": 10,
+     "kept_fuzzy": 2,
+     "dropped": 6,
+     "dropped_not_found": 3,
+     "dropped_too_short": 2,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 1,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.667,
+     "examples_dropped": [
+      "not_found: [Backend, Onsite] Software Engineering Intern",
+      "not_found: Location: Bengaluru, Onsite",
+      "too_short: Location: Bengaluru",
+      "too_short: Location: Bengaluru",
+      "boilerplate: This role is based at our Bangalore office and requires on-site presence 2-3 days a week.",
+      "not_found: Location: Bengaluru, Karnataka, India"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 12,
+     "kept": 9,
+     "kept_exact": 8,
+     "kept_fuzzy": 1,
+     "dropped": 3,
+     "dropped_not_found": 2,
+     "dropped_too_short": 1,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.75,
+     "examples_dropped": [
+      "too_short: Location: Bengaluru",
+      "not_found: [Backend, Onsite] Software Engineering Intern",
+      "not_found: Location: Bengaluru, Onsite"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 10,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 14279,
+    "reasons": [
+     {
+      "reason_id": "aed7b15866c7",
+      "profile_id": "d01",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "The role is entry-level and explicitly targets candidates with 0-1 years of experience.",
+      "quote": "0-1 years in software development, ideally with internships in integrations or data tools.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "1647b326e5ff",
+      "profile_id": "d01",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "It focuses on building REST API components, matching the candidate\u2019s desired backend internship.",
+      "quote": "Assist in building simple REST API components, focusing on clean implementation and testing.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "382b670df93a",
+      "profile_id": "d01",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "The required skills include Java and REST APIs, which align with the candidate\u2019s skill set.",
+      "quote": "Proficiency in Java/TypeScript/Python, good problem-solving with data structures and algorithms.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "d816dbdb22af",
+      "profile_id": "d01",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "The role is entry-level and accepts 0-2 years of experience, matching the candidate\u2019s internship level.",
+      "quote": "0-2 years of professional software engineering experience building and shipping production systems",
+      "profile_match": null
+     },
+     {
+      "reason_id": "d8efe750a2fc",
+      "profile_id": "d01",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "It requires building RESTful APIs and working with MySQL, aligning with the candidate\u2019s skill set.",
+      "quote": "Experience building RESTful APIs, microservices, or distributed systems",
+      "profile_match": null
+     },
+     {
+      "reason_id": "af20559c7676",
+      "profile_id": "d01",
+      "job_id": 10992,
+      "title": "[Backend, Onsite] Software Engineering Intern",
+      "company": "Enterpret",
+      "claim": "The role is an internship focused on backend development, matching the candidate\u2019s target entry-level position.",
+      "quote": "Our backend team is small but exceptionally strong, so you'll learn fast and get real ownership early, with experienced engineers alongside you the whole way.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "369bcb6d0fa3",
+      "profile_id": "d01",
+      "job_id": 10992,
+      "title": "[Backend, Onsite] Software Engineering Intern",
+      "company": "Enterpret",
+      "claim": "It involves building scalable backend components, aligning with the candidate\u2019s desired skill set.",
+      "quote": "Develop on serverless architectures using AWS, building scalable backend components that stand up to real-world use.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "0d13e8da2b10",
+      "profile_id": "d01",
+      "job_id": 10992,
+      "title": "[Backend, Onsite] Software Engineering Intern",
+      "company": "Enterpret",
+      "claim": "The job offers exposure to AI feature integrations, a valuable learning opportunity for a new backend engineer.",
+      "quote": "Help build proof-of-concepts for new backend + AI feature integrations, from model output to real-time inference.",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 10
+    }
+   },
+   "d02": {
+    "split": "dev",
+    "top3": [
+     11023
+    ],
+    "ranked": [
+     11023,
+     11025,
+     5497,
+     10992,
+     10408,
+     10553,
+     9433,
+     9964,
+     5533,
+     9974,
+     11131,
+     10999,
+     6613,
+     9437,
+     5963,
+     10989,
+     10984
+    ],
+    "metrics": {
+     "ndcg@3": 0.7653606369886218,
+     "ndcg@10": 0.7558941478448646,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 19,
+     "kept": 8,
+     "kept_exact": 8,
+     "kept_fuzzy": 0,
+     "dropped": 11,
+     "dropped_not_found": 9,
+     "dropped_too_short": 2,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.421,
+     "examples_dropped": [
+      "too_short: Bengaluru",
+      "too_short: Bengaluru",
+      "not_found: asks 2+ years",
+      "not_found: Location: Bangalore HQ, Chennai Regional Office",
+      "not_found: Location: Bengaluru, Karnataka, India",
+      "not_found: Detected level: entry, asks 1+ years",
+      "not_found: Location: Bangalore, India",
+      "not_found: Detected level: intern, asks 2+ years",
+      "not_found: Location: Onsite in Bangalore",
+      "not_found: Detected level: entry"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 3,
+     "kept": 2,
+     "kept_exact": 2,
+     "kept_fuzzy": 0,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 1,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.667,
+     "examples_dropped": [
+      "too_short: Bengaluru"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 4783,
+    "reasons": [
+     {
+      "reason_id": "5703b8e74f94",
+      "profile_id": "d02",
+      "job_id": 11023,
+      "title": "Software Engineer I, Frontend (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "Job requires React and TypeScript skills that match the candidate\u2019s expertise",
+      "quote": "Strong JavaScript, TypeScript and React, including performance and state management",
+      "profile_match": null
+     },
+     {
+      "reason_id": "c98377f168b2",
+      "profile_id": "d02",
+      "job_id": 11023,
+      "title": "Software Engineer I, Frontend (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "Entry level with 0-2 years experience aligns with the candidate\u2019s 0 years",
+      "quote": "0-2 years of building and shipping web products in production",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 4
+    }
+   },
+   "d03": {
+    "split": "dev",
+    "top3": [
+     8565
+    ],
+    "ranked": [
+     8565,
+     2207,
+     9957,
+     6838,
+     9437,
+     8374,
+     10999,
+     10991,
+     8564,
+     7542,
+     6613,
+     5533
+    ],
+    "metrics": {
+     "ndcg@3": 0.6291344046077069,
+     "ndcg@10": 0.6913492700063443,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 14,
+     "kept": 12,
+     "kept_exact": 12,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.857,
+     "examples_dropped": [
+      "heading: As a Machine Learning Intern, you will:"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 2,
+     "kept": 2,
+     "kept_exact": 2,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 5867,
+    "reasons": [
+     {
+      "reason_id": "f29eaab5bdbd",
+      "profile_id": "d03",
+      "job_id": 8565,
+      "title": "Embedded Data Scientist",
+      "company": "Sarvam",
+      "claim": "The role requires strong Python and pandas skills that match the candidate\u2019s skill set.",
+      "quote": "Strong Python skills including pandas, NumPy, and modern NLP or LLM tooling",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f6c5a9d676e6",
+      "profile_id": "d03",
+      "job_id": 8565,
+      "title": "Embedded Data Scientist",
+      "company": "Sarvam",
+      "claim": "The position involves large-scale data analysis, aligning with the candidate\u2019s interest in data analyst roles.",
+      "quote": "2\u20135 years in data science, applied machine learning, or large-scale data analysis roles",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 4
+    }
+   },
+   "d04": {
+    "split": "dev",
+    "top3": [
+     11015,
+     8592,
+     5541
+    ],
+    "ranked": [
+     11015,
+     8592,
+     5541,
+     8562,
+     11164,
+     10010,
+     701,
+     686,
+     10488,
+     792,
+     62,
+     10459,
+     5491,
+     2898,
+     1199,
+     6680,
+     10850,
+     10521,
+     6275,
+     9608
+    ],
+    "metrics": {
+     "ndcg@3": 0.8435737579924145,
+     "ndcg@10": 0.690452367812851,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 22,
+     "kept": 14,
+     "kept_exact": 14,
+     "kept_fuzzy": 0,
+     "dropped": 8,
+     "dropped_not_found": 3,
+     "dropped_too_short": 3,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 2,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.636,
+     "examples_dropped": [
+      "too_short: Location: Bengaluru",
+      "not_found: Location: Bangalore, India",
+      "too_short: Location: Hybrid",
+      "not_found: Location: Hybrid in Bangalore, India",
+      "boilerplate: Location: Bengaluru (Hybrid mode)",
+      "not_found: Location: Bangalore HQ",
+      "boilerplate: We are looking to speak to candidates who are based in Bengaluru",
+      "too_short: Location: Bengaluru"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 8,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 1,
+     "dropped_not_found": 1,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.875,
+     "examples_dropped": [
+      "not_found: Location: Hybrid in Bangalore, India"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 3852,
+    "reasons": [
+     {
+      "reason_id": "7625053cb165",
+      "profile_id": "d04",
+      "job_id": 11015,
+      "title": "Software Engineer II (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "The position is a backend engineering role using Go and AWS, matching the candidate\u2019s target roles.",
+      "quote": "Build scalable REST APIs and microservices that orchestrate checks across 80+ compliance vendors (identity verification, sanctions screening, document analysis)",
+      "profile_match": null
+     },
+     {
+      "reason_id": "bed9bbf12aef",
+      "profile_id": "d04",
+      "job_id": 11015,
+      "title": "Software Engineer II (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "It requires PostgreSQL knowledge, a skill the candidate possesses.",
+      "quote": "Solid understanding of relational databases (PostgreSQL, MySQL) and data modeling",
+      "profile_match": null
+     },
+     {
+      "reason_id": "c3e6c3f31800",
+      "profile_id": "d04",
+      "job_id": 8592,
+      "title": "Software Development Engineer 2, API Platform",
+      "company": "Sarvam",
+      "claim": "Involves Go development, aligning with the candidate\u2019s Go skill",
+      "quote": "The Python\u2192Go rewrite: building services in Go alongside the existing Python stack,",
+      "profile_match": null
+     },
+     {
+      "reason_id": "ffe71dc1ae2e",
+      "profile_id": "d04",
+      "job_id": 8592,
+      "title": "Software Development Engineer 2, API Platform",
+      "company": "Sarvam",
+      "claim": "Includes gRPC and PostgreSQL usage",
+      "quote": "Strong PostgreSQL and Redis fundamentals: schema design, query performance, caching, and rate limiting",
+      "profile_match": null
+     },
+     {
+      "reason_id": "048e4b2dedeb",
+      "profile_id": "d04",
+      "job_id": 8592,
+      "title": "Software Development Engineer 2, API Platform",
+      "company": "Sarvam",
+      "claim": "Kubernetes experience is needed and the candidate has it",
+      "quote": "Comfort running services on Kubernetes in production",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f5eadc3c0526",
+      "profile_id": "d04",
+      "job_id": 5541,
+      "title": "DevOps Engineer II",
+      "company": "HackerRank",
+      "claim": "Requires Kubernetes and Docker, matching the candidate\u2019s platform skills",
+      "quote": "Automate infrastructure using Terraform, Docker, and Kubernetes (EKS),",
+      "profile_match": null
+     },
+     {
+      "reason_id": "30119623b742",
+      "profile_id": "d04",
+      "job_id": 5541,
+      "title": "DevOps Engineer II",
+      "company": "HackerRank",
+      "claim": "AWS experience is needed and the candidate has it",
+      "quote": "Deep expertise with AWS (and ideally some exposure to GCP),",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 3
+    }
+   },
+   "d05": {
+    "split": "dev",
+    "top3": [
+     4969,
+     7051,
+     2893
+    ],
+    "ranked": [
+     4969,
+     7051,
+     2893,
+     4526,
+     8343,
+     3013,
+     5075,
+     6150,
+     4853,
+     7279,
+     8348,
+     4691,
+     2963,
+     9081,
+     64,
+     2100,
+     10801,
+     4715,
+     4801,
+     9794
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.9185775519582665,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 32,
+     "kept": 16,
+     "kept_exact": 16,
+     "kept_fuzzy": 0,
+     "dropped": 16,
+     "dropped_not_found": 11,
+     "dropped_too_short": 1,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 3,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 3,
+     "jobs_recovered": 3,
+     "kept_rate": 0.5,
+     "examples_dropped": [
+      "not_found: Location: Remote - United States (remote)",
+      "heading: Proficient in Typescript and Javascript",
+      "not_found: Technologies used on the team include: Languages: Typescript, HTML, CSS, Go",
+      "not_found: Location: Remote, Global (remote)",
+      "not_found: Location: Remote - US (remote)",
+      "not_found: Location & work mode\nLinear is a remote-first company, with optional co-working offices in San Francisco, New York, and ",
+      "boilerplate: You can work from anywhere within this region.",
+      "not_found: Location: Remote - United States (remote)",
+      "not_found: Location: Remote - USA (remote)",
+      "not_found: asks 3+ years"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 17,
+     "kept": 9,
+     "kept_exact": 9,
+     "kept_fuzzy": 0,
+     "dropped": 8,
+     "dropped_not_found": 5,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 2,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 3,
+     "jobs_recovered": 3,
+     "kept_rate": 0.529,
+     "examples_dropped": [
+      "not_found: Location: Remote - United States (remote)",
+      "heading: Proficient in Typescript and Javascript",
+      "not_found: Technologies used on the team include: Languages: Typescript, HTML, CSS, Go",
+      "not_found: Location & work mode\nLinear is a remote-first company, with optional co-working offices in San Francisco, New York, and ",
+      "boilerplate: You can work from anywhere within this region.",
+      "not_found: Location: Remote - USA (remote)",
+      "not_found: asks 3+ years",
+      "boilerplate: You'll ship full-stack features across our Go backend and React/Next.js frontend, directly contributing to our mission o"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 7,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 11839,
+    "reasons": [
+     {
+      "reason_id": "bb272485c13d",
+      "profile_id": "d05",
+      "job_id": 4969,
+      "title": "Frontend Engineer, Ads",
+      "company": "Reddit",
+      "claim": "The role is fully remote, matching the candidate\u2019s location preference.",
+      "quote": "Excellent communication skills: able to collaborate with teams in a fully remote environment,",
+      "profile_match": null
+     },
+     {
+      "reason_id": "d8fdbad923c3",
+      "profile_id": "d05",
+      "job_id": 4969,
+      "title": "Frontend Engineer, Ads",
+      "company": "Reddit",
+      "claim": "The experience requirement aligns with the candidate\u2019s 3 years of experience.",
+      "quote": "3+ years of experience in Web Engineering",
+      "profile_match": null
+     },
+     {
+      "reason_id": "c2b7f755349a",
+      "profile_id": "d05",
+      "job_id": 7051,
+      "title": "Product Engineer",
+      "company": "Linear",
+      "claim": "The role requires strong React and TypeScript skills that match the candidate\u2019s expertise.",
+      "quote": "Strong React and TypeScript fundamentals, with experience across the full stack (Browser technologies, Node, GraphQL, PostgreSQL)",
+      "profile_match": null
+     },
+     {
+      "reason_id": "26157ff37f30",
+      "profile_id": "d05",
+      "job_id": 7051,
+      "title": "Product Engineer",
+      "company": "Linear",
+      "claim": "The position is remote-first within North America, aligning with the candidate\u2019s location preference.",
+      "quote": "Linear is a remote-first company, with optional co-working offices in San Francisco, New York, and London.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "1898d813afc7",
+      "profile_id": "d05",
+      "job_id": 2893,
+      "title": "Software Engineer, CDP - Payment Acceptance",
+      "company": "Coinbase",
+      "claim": "The job explicitly requires experience with React/Next.js and TypeScript, aligning with the candidate\u2019s expertise.",
+      "quote": "Own end-to-end feature delivery across Go backend services and the React/Next.js merchant-facing checkout experience, including gRPC/HTTP APIs, protobuf definitions, database migrations, and TypeScript client integrations",
+      "profile_match": null
+     },
+     {
+      "reason_id": "1948ad071eec",
+      "profile_id": "d05",
+      "job_id": 2893,
+      "title": "Software Engineer, CDP - Payment Acceptance",
+      "company": "Coinbase",
+      "claim": "The required experience level (3+ years) matches the candidate\u2019s 3 years of experience.",
+      "quote": "3+ years of professional full-stack software engineering experience shipping production systems in Go (concurrency, gRPC, testing) and TypeScript/React (hooks, suspense, server components, Next.js)",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 7
+    }
+   },
+   "d06": {
+    "split": "dev",
+    "top3": [
+     9437,
+     10991,
+     9957
+    ],
+    "ranked": [
+     9437,
+     10991,
+     9957,
+     5540,
+     7542,
+     8569,
+     6263,
+     8374,
+     10399,
+     6864,
+     8564,
+     6935,
+     6613,
+     2207
+    ],
+    "metrics": {
+     "ndcg@3": 0.8435737579924145,
+     "ndcg@10": 0.7057548338840826,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 24,
+     "kept": 18,
+     "kept_exact": 18,
+     "kept_fuzzy": 0,
+     "dropped": 6,
+     "dropped_not_found": 3,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 2,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.75,
+     "examples_dropped": [
+      "not_found: asks 2+ years",
+      "not_found: entry, asks 1+ years",
+      "heading: Build and maintain the FinOps data pipeline:",
+      "heading: Build and maintain the FinOps data pipeline:",
+      "not_found: asks 2+ years"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 8,
+     "kept_exact": 8,
+     "kept_fuzzy": 0,
+     "dropped": 1,
+     "dropped_not_found": 1,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.889,
+     "examples_dropped": [
+      "not_found: entry, asks 1+ years"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 12351,
+    "reasons": [
+     {
+      "reason_id": "ee5ff9ab945d",
+      "profile_id": "d06",
+      "job_id": 9437,
+      "title": "Data Scientist",
+      "company": "Sigmoid",
+      "claim": "The role involves machine learning work that matches the candidate\u2019s experience level.",
+      "quote": "You will work on a broad range of cutting-edge data science and machine learning problems across a variety of industries.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "d70c9ea78ee1",
+      "profile_id": "d06",
+      "job_id": 9437,
+      "title": "Data Scientist",
+      "company": "Sigmoid",
+      "claim": "Python is explicitly required, aligning with the candidate\u2019s skill set.",
+      "quote": "Must be fluent with any one of Python, R, Java",
+      "profile_match": null
+     },
+     {
+      "reason_id": "435fdd55b691",
+      "profile_id": "d06",
+      "job_id": 9437,
+      "title": "Data Scientist",
+      "company": "Sigmoid",
+      "claim": "The experience requirement is 1\u20113 years, which fits the candidate\u2019s 1 year of experience.",
+      "quote": "1 - 3 years of relevant Machine Learning experience.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "22d608b5ca9e",
+      "profile_id": "d06",
+      "job_id": 10991,
+      "title": "Applied AI Research Engineer",
+      "company": "Enterpret",
+      "claim": "The role involves building and shipping LLM\u2011driven systems, matching the candidate\u2019s LLM experience.",
+      "quote": "LLM understanding: you have worked with modern models and know how to prompt, fine-tune, or wrap them with tooling and evaluation.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "e17f6dbd35de",
+      "profile_id": "d06",
+      "job_id": 10991,
+      "title": "Applied AI Research Engineer",
+      "company": "Enterpret",
+      "claim": "It requires Python and production\u2011grade engineering, which the candidate has.",
+      "quote": "Solid engineering skills: you write clean, testable Python, debug at system boundaries,",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f932ba6acb89",
+      "profile_id": "d06",
+      "job_id": 9957,
+      "title": "Analytics Engineer_IC2",
+      "company": "Celonis",
+      "claim": "Uses Python and SQL, matching candidate\u2019s skills.",
+      "quote": "write clean SQL and Python, build models and data products,",
+      "profile_match": null
+     },
+     {
+      "reason_id": "ef44d6a0b014",
+      "profile_id": "d06",
+      "job_id": 9957,
+      "title": "Analytics Engineer_IC2",
+      "company": "Celonis",
+      "claim": "Hands\u2011on Python for analysis and modeling, aligning with candidate\u2019s background.",
+      "quote": "Hands-on Python for analysis, automation and statistical/predictive modeling",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 4
+    }
+   },
+   "d07": {
+    "split": "dev",
+    "top3": [
+     10399,
+     9463,
+     10459
+    ],
+    "ranked": [
+     10399,
+     9463,
+     10459,
+     10515,
+     9436,
+     8562,
+     5288,
+     792,
+     5258,
+     8348,
+     8592,
+     8752,
+     1199,
+     11163,
+     5541,
+     6864,
+     6885,
+     686,
+     10010,
+     10488
+    ],
+    "metrics": {
+     "ndcg@3": 0.5562983930884396,
+     "ndcg@10": 0.4640876077860106,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 19,
+     "kept": 17,
+     "kept_exact": 17,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 1,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.895,
+     "examples_dropped": [
+      "not_found: Location: Bangalore, India"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 8,
+     "kept": 6,
+     "kept_exact": 6,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 1,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.75,
+     "examples_dropped": [
+      "not_found: Location: Bangalore, India"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 5926,
+    "reasons": [
+     {
+      "reason_id": "42dd20fac799",
+      "profile_id": "d07",
+      "job_id": 10399,
+      "title": "Customer Data engineer",
+      "company": "Hevo Data",
+      "claim": "Job explicitly seeks data engineers with 2\u20134 years of experience building pipelines.",
+      "quote": "This role is a strong fit for data engineers with 2 to 4 years of experience who want to take their technical depth into a customer-facing role.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "023634105371",
+      "profile_id": "d07",
+      "job_id": 10399,
+      "title": "Customer Data engineer",
+      "company": "Hevo Data",
+      "claim": "Candidate\u2019s skills in Snowflake, dbt, and pipeline reliability match the job\u2019s focus.",
+      "quote": "Everything you know about Postgres, CDC, Kafka, dbt, Snowflake, and pipeline reliability gets used every day.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "51eb495384b9",
+      "profile_id": "d07",
+      "job_id": 9463,
+      "title": "Software Development Engineer II",
+      "company": "Sigmoid",
+      "claim": "Python and Spark experience match the job\u2019s tech stack",
+      "quote": "experience in programming in Java, Python or similar languages",
+      "profile_match": null
+     },
+     {
+      "reason_id": "c03aa0065f63",
+      "profile_id": "d07",
+      "job_id": 9463,
+      "title": "Software Development Engineer II",
+      "company": "Sigmoid",
+      "claim": "Snowflake knowledge is relevant to the role\u2019s data platform focus",
+      "quote": "Technical knowledge in Spark, Hadoop & GCS Stack. Vertica, Snowflake, Druid a plus",
+      "profile_match": null
+     },
+     {
+      "reason_id": "3ca218feb0c5",
+      "profile_id": "d07",
+      "job_id": 10459,
+      "title": "Software Engineer - Open Data Platform (ODP)",
+      "company": "Acceldata",
+      "claim": "Candidate has Python skills",
+      "quote": "Proficiency in programming languages such as Java, Python, Scala, or Go is preferred.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "16cf825240c9",
+      "profile_id": "d07",
+      "job_id": 10459,
+      "title": "Software Engineer - Open Data Platform (ODP)",
+      "company": "Acceldata",
+      "claim": "Candidate has Snowflake exposure",
+      "quote": "Work across diverse environments: Hadoop, Kubernetes, Snowflake, Databricks, and multi-cloud platforms.",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 3
+    }
+   },
+   "d08": {
+    "split": "dev",
+    "top3": [
+     4833,
+     2702,
+     7349
+    ],
+    "ranked": [
+     4833,
+     2702,
+     7349,
+     4832,
+     2384,
+     3088,
+     4628,
+     2778,
+     3283,
+     4627
+    ],
+    "metrics": {
+     "ndcg@3": 0.687147515984829,
+     "ndcg@10": 0.7313834273530527,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 22,
+     "kept": 20,
+     "kept_exact": 19,
+     "kept_fuzzy": 1,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 2,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.909,
+     "examples_dropped": [
+      "boilerplate: Depending on the team, our summer internships will be located either remote or hybrid in San Francisco, Palo Alto, New Y",
+      "boilerplate: Depending on the team, our summer internships will be located either remote or hybrid in San Francisco, Palo Alto, New Y"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 8,
+     "kept_exact": 7,
+     "kept_fuzzy": 1,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 1,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.889,
+     "examples_dropped": [
+      "boilerplate: Depending on the team, our summer internships will be located either remote or hybrid in San Francisco, Palo Alto, New Y"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 2,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 5318,
+    "reasons": [
+     {
+      "reason_id": "dad4c0141d07",
+      "profile_id": "d08",
+      "job_id": 4833,
+      "title": "Master's Machine Learning Internship 2027 (USA)",
+      "company": "Pinterest",
+      "claim": "Intern level matches candidate\u2019s seniority",
+      "quote": "Internships are 12 weeks paid, with fixed start dates in May or June to accommodate varying school calendars.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "eb1dcb8a4dd0",
+      "profile_id": "d08",
+      "job_id": 4833,
+      "title": "Master's Machine Learning Internship 2027 (USA)",
+      "company": "Pinterest",
+      "claim": "Machine learning focus aligns with candidate\u2019s skills",
+      "quote": "Pinterest Machine Learning interns help build personalized experiences to help Pinners create a life they love.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "a2cb194e00ed",
+      "profile_id": "d08",
+      "job_id": 2702,
+      "title": "Analytics Engineer Intern",
+      "company": "Coinbase",
+      "claim": "Intern role matches candidate\u2019s level",
+      "quote": "This is a 12-week internship during summer 2027.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "d46715ad59ee",
+      "profile_id": "d08",
+      "job_id": 2702,
+      "title": "Analytics Engineer Intern",
+      "company": "Coinbase",
+      "claim": "SQL and Python skills required",
+      "quote": "Develop data pipelines using SQL, ensuring data quality, freshness, and documentation meet production standards.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "b9078f63ae74",
+      "profile_id": "d08",
+      "job_id": 2702,
+      "title": "Analytics Engineer Intern",
+      "company": "Coinbase",
+      "claim": "Focus on data engineering aligns with candidate\u2019s interests",
+      "quote": "you'll model complex data, build scalable pipelines, and deliver insights that help teams across the company unlock the full potential of our data.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "b328cbc8ff69",
+      "profile_id": "d08",
+      "job_id": 7349,
+      "title": "Applied Scientist Intern",
+      "company": "Ramp",
+      "claim": "Intern level suitable for candidate",
+      "quote": "As an Applied Science intern, you\u2019ll be a fully integrated member of the team and own your project from start to finish.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "5abb813695bc",
+      "profile_id": "d08",
+      "job_id": 7349,
+      "title": "Applied Scientist Intern",
+      "company": "Ramp",
+      "claim": "Data science and ML fundamentals requested",
+      "quote": "Strong ML Fundamentals: solid understanding of the mathematical foundations of machine learning, statistics, probability, and optimization",
+      "profile_match": null
+     },
+     {
+      "reason_id": "877a3387f85f",
+      "profile_id": "d08",
+      "job_id": 7349,
+      "title": "Applied Scientist Intern",
+      "company": "Ramp",
+      "claim": "Opportunity to use Python and ML frameworks",
+      "quote": "Strong Interest or Experience with AI: curiosity and drive to integrate cutting edge LLMs and agents into applied solutions",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 2
+    }
+   },
+   "d09": {
+    "split": "dev",
+    "top3": [
+     2098,
+     8394,
+     11028
+    ],
+    "ranked": [
+     2098,
+     8394,
+     11028,
+     130,
+     7519,
+     4233,
+     4236,
+     1483,
+     1471,
+     6540,
+     8348,
+     6493,
+     3978,
+     3950,
+     10709,
+     10692,
+     9961,
+     4428,
+     2824,
+     453
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.8514464697999635,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 32,
+     "kept": 25,
+     "kept_exact": 24,
+     "kept_fuzzy": 1,
+     "dropped": 7,
+     "dropped_not_found": 5,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 2,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 2,
+     "jobs_recovered": 2,
+     "kept_rate": 0.781,
+     "examples_dropped": [
+      "boilerplate: Location: This is a remote role based in the EMEA region.",
+      "boilerplate: Location: This is a remote position available in EMEA and the Americas.",
+      "not_found: Detected level: senior",
+      "not_found: Minimum requirements - 2-12+ years of industry software engineering experience",
+      "not_found: Location: London, United Kingdom",
+      "not_found: Location: London, United Kingdom",
+      "not_found: Location: London, United Kingdom"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 8,
+     "kept_exact": 8,
+     "kept_fuzzy": 0,
+     "dropped": 1,
+     "dropped_not_found": 1,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.889,
+     "examples_dropped": [
+      "not_found: Minimum requirements - 2-12+ years of industry software engineering experience"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 8,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 11716,
+    "reasons": [
+     {
+      "reason_id": "beb6bb3e8676",
+      "profile_id": "d09",
+      "job_id": 2098,
+      "title": "Backend/API Engineer, Money as a Service (Product)",
+      "company": "Stripe",
+      "claim": "The role focuses on building and maintaining APIs, matching the candidate\u2019s backend engineering focus.",
+      "quote": "Scope, design, build, and maintain APIs, services, and large-scale systems that reliably and efficiently handle billions of money movement requests",
+      "profile_match": null
+     },
+     {
+      "reason_id": "9317a1f8f8a4",
+      "profile_id": "d09",
+      "job_id": 2098,
+      "title": "Backend/API Engineer, Money as a Service (Product)",
+      "company": "Stripe",
+      "claim": "Mentorship responsibilities align with the candidate\u2019s experience level and desire for growth.",
+      "quote": "Mentor engineers to help them grow",
+      "profile_match": null
+     },
+     {
+      "reason_id": "1e13223e4e57",
+      "profile_id": "d09",
+      "job_id": 2098,
+      "title": "Backend/API Engineer, Money as a Service (Product)",
+      "company": "Stripe",
+      "claim": "The job supports distributed and hybrid teamwork, fitting the candidate\u2019s location preferences.",
+      "quote": "Collaborate effectively in a distributed and hybrid team, maintaining open communication and strong connections with colleagues",
+      "profile_match": null
+     },
+     {
+      "reason_id": "356032a6246b",
+      "profile_id": "d09",
+      "job_id": 8394,
+      "title": "Platform Engineer - Database",
+      "company": "Supabase",
+      "claim": "PostgreSQL and AWS focus matches skills",
+      "quote": "Performance tuning AWS RDS instances running postgres",
+      "profile_match": null
+     },
+     {
+      "reason_id": "afeabb5b2aa2",
+      "profile_id": "d09",
+      "job_id": 8394,
+      "title": "Platform Engineer - Database",
+      "company": "Supabase",
+      "claim": "3+ years experience requirement aligns with candidate's experience",
+      "quote": "3+ years experience with PostgreSQL in AWS setting (RDS or Aurora).",
+      "profile_match": null
+     },
+     {
+      "reason_id": "0e109a2df711",
+      "profile_id": "d09",
+      "job_id": 11028,
+      "title": "Intermediate Backend Engineer",
+      "company": "GitLab",
+      "claim": "Backend engineering role with minimal guidance",
+      "quote": "Design, implement, test, and ship backend features and improvements with minimal guidance, using Ruby on Rails, Go, or another modern backend language.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "086fcdd5117f",
+      "profile_id": "d09",
+      "job_id": 11028,
+      "title": "Intermediate Backend Engineer",
+      "company": "GitLab",
+      "claim": "Focus on performance and maintainability",
+      "quote": "Write maintainable, secure, observable, and performant code.",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 8
+    }
+   },
+   "d10": {
+    "split": "dev",
+    "top3": [
+     11016,
+     10992,
+     9433
+    ],
+    "ranked": [
+     11016,
+     10992,
+     9433,
+     10553,
+     5963,
+     11025,
+     9437,
+     5497,
+     5533,
+     10989,
+     9974,
+     10984,
+     9964,
+     11131,
+     10396,
+     10397,
+     10999,
+     6613
+    ],
+    "metrics": {
+     "ndcg@3": 0.374295031969658,
+     "ndcg@10": 0.4308428756049344,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 13,
+     "kept": 13,
+     "kept_exact": 12,
+     "kept_fuzzy": 1,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 7,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 4672,
+    "reasons": [
+     {
+      "reason_id": "743c3476b4f8",
+      "profile_id": "d10",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "Entry\u2011level role with Docker and CI/CD exposure.",
+      "quote": "Familiarity with Git, CI/CD pipelines, Docker, and modern deployment practices",
+      "profile_match": null
+     },
+     {
+      "reason_id": "fa3fabb78b6b",
+      "profile_id": "d10",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "Requires 0\u20112 years of experience, matching candidate\u2019s level.",
+      "quote": "0-2 years of professional software engineering experience building and shipping production systems",
+      "profile_match": null
+     },
+     {
+      "reason_id": "dde02d38e609",
+      "profile_id": "d10",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "Emphasizes monitoring and observability, key SRE skills.",
+      "quote": "Build monitoring, alerting, and observability into your features",
+      "profile_match": null
+     },
+     {
+      "reason_id": "23f03a3daad4",
+      "profile_id": "d10",
+      "job_id": 10992,
+      "title": "[Backend, Onsite] Software Engineering Intern",
+      "company": "Enterpret",
+      "claim": "Intern level position suitable for a candidate with no professional experience.",
+      "quote": "Our internship program isn't about side projects, it's a launchpad.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f6d12180b125",
+      "profile_id": "d10",
+      "job_id": 10992,
+      "title": "[Backend, Onsite] Software Engineering Intern",
+      "company": "Enterpret",
+      "claim": "Job involves building serverless architectures on AWS, matching the candidate's AWS skills.",
+      "quote": "Develop on serverless architectures using AWS, building scalable backend components that stand up to real-world use.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "6d9038789972",
+      "profile_id": "d10",
+      "job_id": 9433,
+      "title": "DataOps Engineer I",
+      "company": "Sigmoid",
+      "claim": "The role requires AWS/GCP experience and scripting, which the candidate has AWS certification and scripting skills.",
+      "quote": "Proven track record of building and shipping large-scale engineering products and/or knowledge of cloud infrastructure such as GCP/AWS preferred.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "c714ecd5b1ce",
+      "profile_id": "d10",
+      "job_id": 9433,
+      "title": "DataOps Engineer I",
+      "company": "Sigmoid",
+      "claim": "The job involves Linux system management and Jenkins, aligning with the candidate's Linux and CI/CD knowledge.",
+      "quote": "Experience in managing Linux systems, build and release tools like Jenkins.",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 3
+    }
+   },
+   "d11": {
+    "split": "dev",
+    "top3": [
+     5491,
+     10459,
+     2898
+    ],
+    "ranked": [
+     5491,
+     10459,
+     2898,
+     10010,
+     10484,
+     11023,
+     62,
+     792,
+     9463,
+     6700,
+     1199,
+     5258,
+     5541,
+     11073,
+     727,
+     6885,
+     6263,
+     6707,
+     6864,
+     6275
+    ],
+    "metrics": {
+     "ndcg@3": null,
+     "ndcg@10": null,
+     "p@3": 0.0,
+     "p@3_great": 0.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 24,
+     "kept": 19,
+     "kept_exact": 19,
+     "kept_fuzzy": 0,
+     "dropped": 5,
+     "dropped_not_found": 2,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 1,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.792,
+     "examples_dropped": [
+      "not_found: 4\u20137 years of experience in software development, with a strong foundation in Core programming concepts specific to JAVA",
+      "heading: Good development practices",
+      "not_found: Strong understanding and grasp of the following areas ... Scalable and Highly available distributed systems",
+      "boilerplate: This is a full-time position based out of our Bangalore office."
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 6,
+     "kept": 6,
+     "kept_exact": 6,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 9300,
+    "reasons": [
+     {
+      "reason_id": "233a503d2a08",
+      "profile_id": "d11",
+      "job_id": 5491,
+      "title": "Software Engineer - Enterprise Apps",
+      "company": "Rubrik",
+      "claim": "Candidate meets the 2+ years experience requirement.",
+      "quote": "2+ years of relevant work experience,",
+      "profile_match": null
+     },
+     {
+      "reason_id": "ac6b27bf1baf",
+      "profile_id": "d11",
+      "job_id": 5491,
+      "title": "Software Engineer - Enterprise Apps",
+      "company": "Rubrik",
+      "claim": "Candidate\u2019s Java and cloud skills match the job\u2019s needs.",
+      "quote": "Proficiency in one or more general purpose programming languages like Go, Java, C/C++, Scala, Python",
+      "profile_match": null
+     },
+     {
+      "reason_id": "d65c3d21e8e6",
+      "profile_id": "d11",
+      "job_id": 10459,
+      "title": "Software Engineer - Open Data Platform (ODP)",
+      "company": "Acceldata",
+      "claim": "Candidate has Java experience matching the job's preferred language.",
+      "quote": "Proficiency in programming languages such as Java, Python, Scala, or Go is preferred.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f0deb11a9f2d",
+      "profile_id": "d11",
+      "job_id": 10459,
+      "title": "Software Engineer - Open Data Platform (ODP)",
+      "company": "Acceldata",
+      "claim": "Candidate has experience with distributed systems, aligning with the job's focus.",
+      "quote": "4+ years of experience in software engineering, with at least 2-3 years actively contributing to open-source projects,",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f5c2d5ec9aba",
+      "profile_id": "d11",
+      "job_id": 2898,
+      "title": "Software Engineer, Security Platform",
+      "company": "Coinbase",
+      "claim": "Candidate\u2019s Java experience fits the required languages.",
+      "quote": "Build new services to meet critical product and business needs using Golang / Java",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f6473b619441",
+      "profile_id": "d11",
+      "job_id": 2898,
+      "title": "Software Engineer, Security Platform",
+      "company": "Coinbase",
+      "claim": "Candidate has distributed systems background.",
+      "quote": "You have at least 3+ years of experience in software engineering",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 3
+    }
+   },
+   "d12": {
+    "split": "dev",
+    "top3": [
+     8366,
+     8469,
+     4268
+    ],
+    "ranked": [
+     8366,
+     8469,
+     4268,
+     4277,
+     6476,
+     8348,
+     11142,
+     7558,
+     7618,
+     6564,
+     2292,
+     2293
+    ],
+    "metrics": {
+     "ndcg@3": 0.33333333333333337,
+     "ndcg@10": 0.5883198415878512,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 24,
+     "kept": 19,
+     "kept_exact": 19,
+     "kept_fuzzy": 0,
+     "dropped": 5,
+     "dropped_not_found": 2,
+     "dropped_too_short": 2,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 1,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.792,
+     "examples_dropped": [
+      "not_found: Detected level: entry",
+      "too_short: Location: Singapore",
+      "not_found: remote also OK",
+      "too_short: Location: Singapore",
+      "boilerplate: APAC Payments TechOps is a team based in Singapore."
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 6,
+     "kept": 6,
+     "kept_exact": 6,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_latency_ms": 4709,
+    "reasons": [
+     {
+      "reason_id": "6173d64c5331",
+      "profile_id": "d12",
+      "job_id": 8366,
+      "title": "FinOps Engineer",
+      "company": "Supabase",
+      "claim": "The role focuses on AWS cost optimization, matching the candidate\u2019s AWS knowledge.",
+      "quote": "Have strong AWS expertise and working GCP knowledge, including pricing models, billing structures, and cost optimization mechanics.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "3c513076b712",
+      "profile_id": "d12",
+      "job_id": 8366,
+      "title": "FinOps Engineer",
+      "company": "Supabase",
+      "claim": "It involves scripting and automation, which the candidate can handle with their 1\u2011year experience.",
+      "quote": "Have automation and scripting skills: Python, Terraform/ pulumi, Lambda, or Bash",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f2b988c0a003",
+      "profile_id": "d12",
+      "job_id": 8469,
+      "title": "IT Engineer",
+      "company": "ElevenLabs",
+      "claim": "The role is a hands\u2011on technical position that could involve software work.",
+      "quote": "This is a hands-on technical role. You will join during a period of high growth for the IT team as the company expands its headcount, global footprint and opens new offices.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "8d79e38c8f64",
+      "profile_id": "d12",
+      "job_id": 8469,
+      "title": "IT Engineer",
+      "company": "ElevenLabs",
+      "claim": "The company is a tech startup in Singapore, matching the candidate\u2019s location preference.",
+      "quote": "We prioritize your talent, not your location.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "6c5a759e91ed",
+      "profile_id": "d12",
+      "job_id": 4268,
+      "title": "Software Engineer - L3 Support",
+      "company": "Canonical",
+      "claim": "The role is remote and open\u2011source focused, which the candidate can handle.",
+      "quote": "This role is an opportunity for a technologist with a passion for Linux and open source to build a career with Canonical and drive success for our customers, community and the company.",
+      "profile_match": null
+     },
+     {
+      "reason_id": "f49e2e1236f8",
+      "profile_id": "d12",
+      "job_id": 4268,
+      "title": "Software Engineer - L3 Support",
+      "company": "Canonical",
+      "claim": "It requires broad stack knowledge beyond the candidate\u2019s current focus.",
+      "quote": "covering all layers of the stack, including bare metal, virtualization (KVM), containerization (Docker/LXC/LXD), storage (Ceph and Linux filesystems), networking (OVS, OVN and Core networking), OpenStack, Kubernetes",
+      "profile_match": null
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 3
+    }
+   }
+  },
+  "rerank_v4@groq:openai/gpt-oss-20b": {
+   "d01": {
+    "split": "dev",
+    "top3": [
+     11016,
+     10408
+    ],
+    "ranked": [
+     11016,
+     10408,
+     10992,
+     11025,
+     5963,
+     9437,
+     11131,
+     10984,
+     9974,
+     5497,
+     9433,
+     5533,
+     10553,
+     10999,
+     9964,
+     6613,
+     10989
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.796285828970784,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 11,
+     "kept": 9,
+     "kept_exact": 9,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 2,
+     "jobs_recovered": 2,
+     "kept_rate": 0.818,
+     "examples_dropped": [
+      "heading: What you\u2019ll own as SDE I at Hevo:"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 2,
+     "jobs_recovered": 2,
+     "kept_rate": 0.778,
+     "examples_dropped": [
+      "heading: What you\u2019ll own as SDE I at Hevo:"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 5,
+    "prompt_tokens": 12861,
+    "completion_tokens": 2563,
+    "llm_latency_ms": 5641,
+    "reasons": [
+     {
+      "reason_id": "8df281cce373",
+      "profile_id": "d01",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know Java, and they need scalable REST APIs.",
+      "quote": "Build scalable REST APIs and microservices that orchestrate checks across 80+ compliance vendors (identity verification, sanctions screening, document analysis)",
+      "profile_match": "skill: Java"
+     },
+     {
+      "reason_id": "cccc71b45a97",
+      "profile_id": "d01",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know MySQL, and they need MySQL data modeling.",
+      "quote": "Solid understanding of relational databases (PostgreSQL, MySQL) and data modeling",
+      "profile_match": "skill: MySQL"
+     },
+     {
+      "reason_id": "dbd37b453598",
+      "profile_id": "d01",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know Git, and they need Git CI/CD.",
+      "quote": "Familiarity with Git, CI/CD pipelines, Docker, and modern deployment practices",
+      "profile_match": "skill: Git"
+     },
+     {
+      "reason_id": "a8d417989dc1",
+      "profile_id": "d01",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "You know Java, and they need Java.",
+      "quote": "Proficiency in Java/TypeScript/Python, good problem-solving with data structures and algorithms.",
+      "profile_match": "skill: Java"
+     },
+     {
+      "reason_id": "0cbfc31fd29e",
+      "profile_id": "d01",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "You know REST APIs, and they need REST APIs.",
+      "quote": "Foundational knowledge of REST APIs (e.g., making calls, handling JSON) \u2013 no deep expertise needed.",
+      "profile_match": "skill: REST APIs"
+     }
+    ],
+    "cache": {
+     "hits": 5,
+     "misses": 0
+    }
+   },
+   "d02": {
+    "split": "dev",
+    "top3": [
+     11023,
+     10408
+    ],
+    "ranked": [
+     11023,
+     10408,
+     11025,
+     5497,
+     10992,
+     10553,
+     9433,
+     9964,
+     5533,
+     9974,
+     11131,
+     10999,
+     6613,
+     9437,
+     5963,
+     10989,
+     10984
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.7874176133572719,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 10,
+     "kept": 8,
+     "kept_exact": 8,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 1,
+     "jobs_recovered": 0,
+     "kept_rate": 0.8,
+     "examples_dropped": [
+      "heading: Machine Learning Intern,"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 5,
+     "kept": 5,
+     "kept_exact": 5,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 11247,
+    "completion_tokens": 2159,
+    "llm_latency_ms": 5004,
+    "reasons": [
+     {
+      "reason_id": "816948a3e9a4",
+      "profile_id": "d02",
+      "job_id": 11023,
+      "title": "Software Engineer I, Frontend (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know React, and they need React.",
+      "quote": "The flow is a React app, and customers embed it in their own products through our Web, Flutter and React Native SDKs.",
+      "profile_match": "skill: React"
+     },
+     {
+      "reason_id": "bd675dbe6e15",
+      "profile_id": "d02",
+      "job_id": 11023,
+      "title": "Software Engineer I, Frontend (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know TypeScript, and they need TypeScript.",
+      "quote": "Strong JavaScript, TypeScript and React, including performance and state management",
+      "profile_match": "skill: TypeScript"
+     },
+     {
+      "reason_id": "a7ed1c6e1fb0",
+      "profile_id": "d02",
+      "job_id": 11023,
+      "title": "Software Engineer I, Frontend (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You have 0 years, and they need 0-2 years.",
+      "quote": "0-2 years of building and shipping web products in production",
+      "profile_match": "experience: 0 years"
+     },
+     {
+      "reason_id": "3ea85ab6d6e2",
+      "profile_id": "d02",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "You know TypeScript, and they need TypeScript.",
+      "quote": "Proficiency in Java/TypeScript/Python, good problem-solving with data structures and algorithms.",
+      "profile_match": "skill: TypeScript"
+     },
+     {
+      "reason_id": "ccc6d033f5fa",
+      "profile_id": "d02",
+      "job_id": 10408,
+      "title": "SDE I",
+      "company": "Hevo Data",
+      "claim": "You have 0 years, and they need 0-1 years.",
+      "quote": "0-1 years in software development, ideally with internships in integrations or data tools.",
+      "profile_match": "experience: 0 years"
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d03": {
+    "split": "dev",
+    "top3": [
+     9957,
+     6838,
+     2207
+    ],
+    "ranked": [
+     9957,
+     6838,
+     2207,
+     6613,
+     9437,
+     8374,
+     10999,
+     10991,
+     8564,
+     7542,
+     8565,
+     5533
+    ],
+    "metrics": {
+     "ndcg@3": 0.8344475896326595,
+     "ndcg@10": 0.9142360369263941,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 16,
+     "kept": 14,
+     "kept_exact": 14,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 1,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.875,
+     "examples_dropped": [
+      "not_found: Write clean, testable Python in our production stack"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 6,
+     "kept": 6,
+     "kept_exact": 6,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 9938,
+    "completion_tokens": 2556,
+    "llm_latency_ms": 5270,
+    "reasons": [
+     {
+      "reason_id": "0ba5cb3112ec",
+      "profile_id": "d03",
+      "job_id": 9957,
+      "title": "Analytics Engineer_IC2",
+      "company": "Celonis",
+      "claim": "You know SQL, and they need SQL.",
+      "quote": "Strong SQL and confidence with large, complex datasets",
+      "profile_match": "skill: SQL"
+     },
+     {
+      "reason_id": "5cacab3ab2a2",
+      "profile_id": "d03",
+      "job_id": 9957,
+      "title": "Analytics Engineer_IC2",
+      "company": "Celonis",
+      "claim": "You know Python, and they need Python.",
+      "quote": "Hands-on Python for analysis, automation and statistical/predictive modeling",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "352d3b6dd6c2",
+      "profile_id": "d03",
+      "job_id": 6838,
+      "title": "Business Analytics- Paytm Gold | Experience : 5-7 yrs",
+      "company": "Paytm",
+      "claim": "You know SQL, and they need SQL.",
+      "quote": "SQL \u2014 advanced: complex joins, window functions, CTEs and query optimization on large distributed datasets",
+      "profile_match": "skill: SQL"
+     },
+     {
+      "reason_id": "a9fce522ccc9",
+      "profile_id": "d03",
+      "job_id": 6838,
+      "title": "Business Analytics- Paytm Gold | Experience : 5-7 yrs",
+      "company": "Paytm",
+      "claim": "You know Python, and they need Python.",
+      "quote": "Python \u2014 pandas, numpy, statistical testing and automation;",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "701531c5bca1",
+      "profile_id": "d03",
+      "job_id": 2207,
+      "title": "Finance and Strategy Data Analyst",
+      "company": "Stripe",
+      "claim": "You know Tableau, and they need dashboards.",
+      "quote": "Experience building dashboards and data visualization tools from scratch",
+      "profile_match": "skill: Tableau"
+     },
+     {
+      "reason_id": "f3fbeb1e0873",
+      "profile_id": "d03",
+      "job_id": 2207,
+      "title": "Finance and Strategy Data Analyst",
+      "company": "Stripe",
+      "claim": "You know SQL, and they need SQL.",
+      "quote": "Experience with financial analysis, financial forecasting, BvA (variance analysis), and other financial concepts",
+      "profile_match": "skill: SQL"
+     }
+    ],
+    "cache": {
+     "hits": 3,
+     "misses": 0
+    }
+   },
+   "d04": {
+    "split": "dev",
+    "top3": [
+     8562,
+     701,
+     11015
+    ],
+    "ranked": [
+     8562,
+     701,
+     11015,
+     686,
+     8592,
+     5541,
+     62,
+     10459,
+     10010,
+     10488,
+     792,
+     11164,
+     5491,
+     2898,
+     1199,
+     6680,
+     10850,
+     10521,
+     6275,
+     9608
+    ],
+    "metrics": {
+     "ndcg@3": 0.7039180890341348,
+     "ndcg@10": 0.573691092882319,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 20,
+     "kept": 19,
+     "kept_exact": 19,
+     "kept_fuzzy": 0,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.95,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 7,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 11741,
+    "completion_tokens": 2879,
+    "llm_latency_ms": 5791,
+    "reasons": [
+     {
+      "reason_id": "600468745aed",
+      "profile_id": "d04",
+      "job_id": 8562,
+      "title": "Software Development Engineer 2, API",
+      "company": "Sarvam",
+      "claim": "You know gRPC, and they need gRPC.",
+      "quote": "Build robust communication layers using HTTP, WebSockets, and gRPC.",
+      "profile_match": "skill: gRPC"
+     },
+     {
+      "reason_id": "5d6e9b31693b",
+      "profile_id": "d04",
+      "job_id": 8562,
+      "title": "Software Development Engineer 2, API",
+      "company": "Sarvam",
+      "claim": "You know PostgreSQL, and they need PostgreSQL.",
+      "quote": "Work with PostgreSQL, Redis, and ClickHouse for data management and performance optimisation.",
+      "profile_match": "skill: PostgreSQL"
+     },
+     {
+      "reason_id": "42dc7e5b3d68",
+      "profile_id": "d04",
+      "job_id": 8562,
+      "title": "Software Development Engineer 2, API",
+      "company": "Sarvam",
+      "claim": "You know Docker and Kubernetes, and they need them.",
+      "quote": "Experience with Docker, Kubernetes, and CI/CD pipelines.",
+      "profile_match": "skill: Docker, Kubernetes"
+     },
+     {
+      "reason_id": "ed40709da465",
+      "profile_id": "d04",
+      "job_id": 701,
+      "title": "Software Engineer - Platforms & Productivity",
+      "company": "Cloudflare",
+      "claim": "You know Kubernetes, and they need it.",
+      "quote": "Experience operating distributed or Kubernetes-based systems.",
+      "profile_match": "skill: Kubernetes"
+     },
+     {
+      "reason_id": "dcb922f64dba",
+      "profile_id": "d04",
+      "job_id": 701,
+      "title": "Software Engineer - Platforms & Productivity",
+      "company": "Cloudflare",
+      "claim": "You target platform engineering, and they need it.",
+      "quote": "Background in platform engineering or developer productivity.",
+      "profile_match": "target role: platform engineer"
+     },
+     {
+      "reason_id": "f5710b1de07e",
+      "profile_id": "d04",
+      "job_id": 11015,
+      "title": "Software Engineer II (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know Go, and they need Go backend APIs.",
+      "quote": "Build & Own Features End-to-End",
+      "profile_match": "skill: Go"
+     },
+     {
+      "reason_id": "520293b62636",
+      "profile_id": "d04",
+      "job_id": 11015,
+      "title": "Software Engineer II (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You have AWS experience, and they need AWS deployment.",
+      "quote": "Hands-on experience with cloud platforms (AWS preferred, GCP/Azure acceptable)",
+      "profile_match": "skill: AWS"
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d05": {
+    "split": "dev",
+    "top3": [
+     7051,
+     4969,
+     2893
+    ],
+    "ranked": [
+     7051,
+     4969,
+     2893,
+     6150,
+     4853,
+     4526,
+     7279,
+     8343,
+     3013,
+     5075,
+     8348,
+     4691,
+     2963,
+     9081,
+     64,
+     2100,
+     10801,
+     4715,
+     4801,
+     9794
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.9193414135104366,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 20,
+     "kept": 18,
+     "kept_exact": 18,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 2,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.9,
+     "examples_dropped": [
+      "heading: Proficient in Typescript and Javascript",
+      "heading: Proficient in Typescript and Javascript"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 2,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.778,
+     "examples_dropped": [
+      "heading: Proficient in Typescript and Javascript",
+      "heading: Proficient in Typescript and Javascript"
+     ]
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 10598,
+    "completion_tokens": 3147,
+    "llm_latency_ms": 6135,
+    "reasons": [
+     {
+      "reason_id": "494e514cc558",
+      "profile_id": "d05",
+      "job_id": 7051,
+      "title": "Product Engineer",
+      "company": "Linear",
+      "claim": "You know React, and they need React.",
+      "quote": "Strong React and TypeScript fundamentals, with experience across the full stack (Browser technologies, Node, GraphQL, PostgreSQL)",
+      "profile_match": "skill: React"
+     },
+     {
+      "reason_id": "87f6bfb637d8",
+      "profile_id": "d05",
+      "job_id": 7051,
+      "title": "Product Engineer",
+      "company": "Linear",
+      "claim": "You know TypeScript, and they need TypeScript.",
+      "quote": "Build new user-facing features with beautiful and scalable UI components",
+      "profile_match": "skill: TypeScript"
+     },
+     {
+      "reason_id": "7f1a57301406",
+      "profile_id": "d05",
+      "job_id": 4969,
+      "title": "Frontend Engineer, Ads",
+      "company": "Reddit",
+      "claim": "You know React, and they use React.",
+      "quote": "Frameworks: React, Thrift, gRPC",
+      "profile_match": "skill: React"
+     },
+     {
+      "reason_id": "2be1ae0deef2",
+      "profile_id": "d05",
+      "job_id": 4969,
+      "title": "Frontend Engineer, Ads",
+      "company": "Reddit",
+      "claim": "You have 3 years, and they ask 3+.",
+      "quote": "3+ years of experience in Web Engineering",
+      "profile_match": "experience: 3 years"
+     },
+     {
+      "reason_id": "ce17f567ebac",
+      "profile_id": "d05",
+      "job_id": 2893,
+      "title": "Software Engineer, CDP - Payment Acceptance",
+      "company": "Coinbase",
+      "claim": "You know React, and they need React.",
+      "quote": "Own end-to-end feature delivery across Go backend services and the React/Next.js merchant-facing checkout experience, including gRPC/HTTP APIs, protobuf definitions, database migrations, and TypeScript client integrations",
+      "profile_match": "skill: React"
+     },
+     {
+      "reason_id": "61c79fea9b6a",
+      "profile_id": "d05",
+      "job_id": 2893,
+      "title": "Software Engineer, CDP - Payment Acceptance",
+      "company": "Coinbase",
+      "claim": "You know Next.js, and they need Next.js.",
+      "quote": "3+ years of professional full-stack software engineering experience shipping production systems in Go (concurrency, gRPC, testing) and TypeScript/React (hooks, suspense, server components, Next.js)",
+      "profile_match": "skill: Next.js"
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d06": {
+    "split": "dev",
+    "top3": [
+     7542,
+     10991,
+     9437
+    ],
+    "ranked": [
+     7542,
+     10991,
+     9437,
+     6864,
+     6935,
+     6263,
+     8569,
+     9957,
+     8374,
+     10399,
+     5540,
+     8564,
+     6613,
+     2207
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.6885985305790818,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 16,
+     "kept": 16,
+     "kept_exact": 16,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 8,
+     "kept": 8,
+     "kept_exact": 8,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 12015,
+    "completion_tokens": 2580,
+    "llm_latency_ms": 6392,
+    "reasons": [
+     {
+      "reason_id": "6fab52875685",
+      "profile_id": "d06",
+      "job_id": 7542,
+      "title": "Applied AI Engineer",
+      "company": "OpenAI",
+      "claim": "You know Python, and they need Python code",
+      "quote": "You will write and debug code, build evaluation systems, resolve complex integrations, and guide decisions involving model behavior, reliability, latency, cost, safety, security, governance, and operational readiness.",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "3e18bc63d232",
+      "profile_id": "d06",
+      "job_id": 7542,
+      "title": "Applied AI Engineer",
+      "company": "OpenAI",
+      "claim": "You have LLM experience, and they need LLM systems",
+      "quote": "Design, build, and deploy AI systems that solve important customer problems and produce measurable business outcomes.",
+      "profile_match": "skill: LLMs"
+     },
+     {
+      "reason_id": "d37aa218ef01",
+      "profile_id": "d06",
+      "job_id": 7542,
+      "title": "Applied AI Engineer",
+      "company": "OpenAI",
+      "claim": "You target NLP engineering, and they need NLP expertise",
+      "quote": "As an Applied AI Engineer you will partner directly with leading organizations to design, build, and deploy AI systems that deliver measurable business outcomes.",
+      "profile_match": "target role: NLP engineer"
+     },
+     {
+      "reason_id": "0d9909e92330",
+      "profile_id": "d06",
+      "job_id": 10991,
+      "title": "Applied AI Research Engineer",
+      "company": "Enterpret",
+      "claim": "You know Python, and they need Python code",
+      "quote": "Build with real-world constraints: write and extend production code, set up monitoring, and add tests that catch regressions before users do.",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "1d579bfb2887",
+      "profile_id": "d06",
+      "job_id": 10991,
+      "title": "Applied AI Research Engineer",
+      "company": "Enterpret",
+      "claim": "You have LLM experience, and they need LLM understanding",
+      "quote": "LLM understanding: you have worked with modern models and know how to prompt, fine-tune, or wrap them with tooling and evaluation.",
+      "profile_match": "skill: LLMs"
+     },
+     {
+      "reason_id": "a8d87d1f4647",
+      "profile_id": "d06",
+      "job_id": 9437,
+      "title": "Data Scientist",
+      "company": "Sigmoid",
+      "claim": "You know Python, and they need Python fluency.",
+      "quote": "Must be fluent with any one of Python, R, Java",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "8aff2003a3ba",
+      "profile_id": "d06",
+      "job_id": 9437,
+      "title": "Data Scientist",
+      "company": "Sigmoid",
+      "claim": "You have ML concepts, and they need ML exposure.",
+      "quote": "Good exposure to machine learning concepts and algorithms",
+      "profile_match": "skill: machine learning concepts"
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d07": {
+    "split": "dev",
+    "top3": [
+     10399,
+     8752,
+     9463
+    ],
+    "ranked": [
+     10399,
+     8752,
+     9463,
+     8348,
+     9436,
+     5288,
+     792,
+     10515,
+     5258,
+     8592,
+     8562,
+     10459,
+     1199,
+     11163,
+     5541,
+     6864,
+     6885,
+     686,
+     10010,
+     10488
+    ],
+    "metrics": {
+     "ndcg@3": 0.5562983930884396,
+     "ndcg@10": 0.4851608632757768,
+     "p@3": 0.3333333333333333,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 15,
+     "kept": 14,
+     "kept_exact": 13,
+     "kept_fuzzy": 1,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 2,
+     "jobs_recovered": 2,
+     "kept_rate": 0.933,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 8,
+     "kept": 7,
+     "kept_exact": 6,
+     "kept_fuzzy": 1,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.875,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 5,
+    "prompt_tokens": 12972,
+    "completion_tokens": 2591,
+    "llm_latency_ms": 6249,
+    "reasons": [
+     {
+      "reason_id": "f467ee947c76",
+      "profile_id": "d07",
+      "job_id": 10399,
+      "title": "Customer Data engineer",
+      "company": "Hevo Data",
+      "claim": "You are a data engineer, and they need one",
+      "quote": "This role is a strong fit for data engineers with 2 to 4 years of experience",
+      "profile_match": "target roles: data engineer"
+     },
+     {
+      "reason_id": "004d1ea8d5d7",
+      "profile_id": "d07",
+      "job_id": 10399,
+      "title": "Customer Data engineer",
+      "company": "Hevo Data",
+      "claim": "You know Snowflake, and they need it",
+      "quote": "Everything you know about Postgres, CDC, Kafka, dbt, Snowflake, and pipeline reliability gets used every day.",
+      "profile_match": "skill: Snowflake"
+     },
+     {
+      "reason_id": "c4e12c06abd9",
+      "profile_id": "d07",
+      "job_id": 8752,
+      "title": "Production Engineer (SRE/Dev - Python)",
+      "company": "Zscaler",
+      "claim": "You know Python, and they need Python code.",
+      "quote": "Drive an \"automation-first\" culture by writing code (Python/Go) to eliminate manual toil and build self-healing systems",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "e12cf3a1d545",
+      "profile_id": "d07",
+      "job_id": 8752,
+      "title": "Production Engineer (SRE/Dev - Python)",
+      "company": "Zscaler",
+      "claim": "You have 2 years, and they ask 2 to 3 years.",
+      "quote": "2 to 3 years of experience managing reliability, scalability, and availability for large-scale production services with deep expertise in programming (e.g., Python, Go, or C/C++)",
+      "profile_match": "experience: 2 years"
+     },
+     {
+      "reason_id": "b771bd73ac12",
+      "profile_id": "d07",
+      "job_id": 9463,
+      "title": "Software Development Engineer II",
+      "company": "Sigmoid",
+      "claim": "You know Spark, and they need Spark.",
+      "quote": "Technical knowledge in Spark, Hadoop & GCS Stack.",
+      "profile_match": "skill: Spark"
+     },
+     {
+      "reason_id": "af9771368070",
+      "profile_id": "d07",
+      "job_id": 9463,
+      "title": "Software Development Engineer II",
+      "company": "Sigmoid",
+      "claim": "You know Python, and they need Python.",
+      "quote": "Hands on coder with good experience in programming languages like Java, Python, C++ or Scala.",
+      "profile_match": "skill: Python"
+     }
+    ],
+    "cache": {
+     "hits": 5,
+     "misses": 0
+    }
+   },
+   "d08": {
+    "split": "dev",
+    "top3": [
+     7349,
+     2702,
+     4833
+    ],
+    "ranked": [
+     7349,
+     2702,
+     4833,
+     3283,
+     4627,
+     2384,
+     3088,
+     4628,
+     4832,
+     2778
+    ],
+    "metrics": {
+     "ndcg@3": 0.8435737579924145,
+     "ndcg@10": 0.8286505933260983,
+     "p@3": 1.0,
+     "p@3_great": 0.6666666666666666,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 13,
+     "kept": 10,
+     "kept_exact": 10,
+     "kept_fuzzy": 0,
+     "dropped": 3,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 2,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 1,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.769,
+     "examples_dropped": [
+      "heading: You will work with our research team on projects focused on adapting LLMs and AI systems towards enterprise domains."
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 8,
+     "kept": 6,
+     "kept_exact": 6,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 2,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.75,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 2,
+    "prompt_tokens": 6207,
+    "completion_tokens": 2282,
+    "llm_latency_ms": 3974,
+    "reasons": [
+     {
+      "reason_id": "4ab3b7b5b8d5",
+      "profile_id": "d08",
+      "job_id": 7349,
+      "title": "Applied Scientist Intern",
+      "company": "Ramp",
+      "claim": "You know Python, and they need Python",
+      "quote": "Python Proficiency: good grasp of common Data Science libraries (pandas, scikit-learn, NumPy, PyTorch, etc.)",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "dd84b96a69f1",
+      "profile_id": "d08",
+      "job_id": 7349,
+      "title": "Applied Scientist Intern",
+      "company": "Ramp",
+      "claim": "You know SQL, and they need it",
+      "quote": "SQL Knowledge: experience wrangling data in a modern data warehouse (e.g. Snowflake, BigQuery, Redshift, Clickhouse)",
+      "profile_match": "skill: SQL"
+     },
+     {
+      "reason_id": "6c817abd1efc",
+      "profile_id": "d08",
+      "job_id": 2702,
+      "title": "Analytics Engineer Intern",
+      "company": "Coinbase",
+      "claim": "You know SQL, and they need it",
+      "quote": "Develop data pipelines using SQL, ensuring data quality, freshness, and documentation meet production standards.",
+      "profile_match": "skill: SQL"
+     },
+     {
+      "reason_id": "53a68ce4f8f3",
+      "profile_id": "d08",
+      "job_id": 2702,
+      "title": "Analytics Engineer Intern",
+      "company": "Coinbase",
+      "claim": "You know Python, and they need it",
+      "quote": "Familiarity with at least one programming language (Python preferred)",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "b99d11cb1cb6",
+      "profile_id": "d08",
+      "job_id": 4833,
+      "title": "Master's Machine Learning Internship 2027 (USA)",
+      "company": "Pinterest",
+      "claim": "You know Python, and they need Python",
+      "quote": "Mastery of at least one systems language (Java, C++, Python) and one ML framework (Tensorflow, Pytorch, MLFlow)",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "9c3a30578bfb",
+      "profile_id": "d08",
+      "job_id": 4833,
+      "title": "Master's Machine Learning Internship 2027 (USA)",
+      "company": "Pinterest",
+      "claim": "You want a machine learning internship, and they need it",
+      "quote": "Lead your own project start to finish to contribute in cutting-edge research in machine learning and artificial intelligence that can be applied to Pinterest problems",
+      "profile_match": "target role: machine learning intern"
+     }
+    ],
+    "cache": {
+     "hits": 2,
+     "misses": 0
+    }
+   },
+   "d09": {
+    "split": "dev",
+    "top3": [
+     8394,
+     2098,
+     4233
+    ],
+    "ranked": [
+     8394,
+     2098,
+     4233,
+     4236,
+     1471,
+     130,
+     7519,
+     8348,
+     11028,
+     1483,
+     6540,
+     6493,
+     3978,
+     3950,
+     10709,
+     10692,
+     9961,
+     4428,
+     2824,
+     453
+    ],
+    "metrics": {
+     "ndcg@3": 1.0,
+     "ndcg@10": 0.8851225732931242,
+     "p@3": 1.0,
+     "p@3_great": 1.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 17,
+     "kept": 14,
+     "kept_exact": 14,
+     "kept_fuzzy": 0,
+     "dropped": 3,
+     "dropped_not_found": 0,
+     "dropped_too_short": 1,
+     "dropped_duplicate": 2,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.824,
+     "examples_dropped": [
+      "too_short: - Python"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 9,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 2,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 2,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 1,
+     "kept_rate": 0.778,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 10844,
+    "completion_tokens": 3324,
+    "llm_latency_ms": 5970,
+    "reasons": [
+     {
+      "reason_id": "30aaf320e36e",
+      "profile_id": "d09",
+      "job_id": 8394,
+      "title": "Platform Engineer - Database",
+      "company": "Supabase",
+      "claim": "You know PostgreSQL, and they need performance tuning.",
+      "quote": "Performance tuning AWS RDS instances running postgres",
+      "profile_match": "skill: PostgreSQL"
+     },
+     {
+      "reason_id": "dc2ab5ddb86b",
+      "profile_id": "d09",
+      "job_id": 8394,
+      "title": "Platform Engineer - Database",
+      "company": "Supabase",
+      "claim": "You know Python, and they need schema optimizations.",
+      "quote": "Schema and query optimizations across multiple services",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "4bd910a5dc49",
+      "profile_id": "d09",
+      "job_id": 2098,
+      "title": "Backend/API Engineer, Money as a Service (Product)",
+      "company": "Stripe",
+      "claim": "You have AWS experience, and they need it.",
+      "quote": "Good understanding and practical knowledge in cloud based services (e.g. gRPC, GraphQL, Docker/Kubernetes, cloud services such as AWS, etc.)",
+      "profile_match": "skill: AWS"
+     },
+     {
+      "reason_id": "31924e222732",
+      "profile_id": "d09",
+      "job_id": 2098,
+      "title": "Backend/API Engineer, Money as a Service (Product)",
+      "company": "Stripe",
+      "claim": "You are a backend engineer, and they need it.",
+      "quote": "Scope, design, build, and maintain APIs, services, and large-scale systems that reliably and efficiently handle billions of money movement requests",
+      "profile_match": "target role: backend engineer"
+     },
+     {
+      "reason_id": "58e2035c0402",
+      "profile_id": "d09",
+      "job_id": 4233,
+      "title": "Senior Software Engineer (Backend)",
+      "company": "Canonical",
+      "claim": "You know Python, and they need Python APIs.",
+      "quote": "Crafting exceptional, API-first Python code with unit tests, that delivering robust, well-structured systems that scale.",
+      "profile_match": "skill: Python"
+     },
+     {
+      "reason_id": "5dd7f8e25106",
+      "profile_id": "d09",
+      "job_id": 4233,
+      "title": "Senior Software Engineer (Backend)",
+      "company": "Canonical",
+      "claim": "You have PostgreSQL experience, and they need it.",
+      "quote": "You have expertise in maintaining and improving large-scale web applications and database management (PostgreSQL a plus)",
+      "profile_match": "skill: PostgreSQL"
+     }
+    ],
+    "cache": {
+     "hits": 4,
+     "misses": 0
+    }
+   },
+   "d10": {
+    "split": "dev",
+    "top3": [
+     11016,
+     9433
+    ],
+    "ranked": [
+     11016,
+     9433,
+     10992,
+     10553,
+     5963,
+     11025,
+     9437,
+     5497,
+     5533,
+     10989,
+     9974,
+     10984,
+     9964,
+     11131,
+     10396,
+     10397,
+     10999,
+     6613
+    ],
+    "metrics": {
+     "ndcg@3": 0.33333333333333337,
+     "ndcg@10": 0.3962352480609293,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 7,
+     "kept": 6,
+     "kept_exact": 6,
+     "kept_fuzzy": 0,
+     "dropped": 1,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 1,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 1,
+     "jobs_recovered": 0,
+     "kept_rate": 0.857,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 4,
+     "kept": 4,
+     "kept_exact": 4,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 5,
+    "prompt_tokens": 13769,
+    "completion_tokens": 2423,
+    "llm_latency_ms": 7679,
+    "reasons": [
+     {
+      "reason_id": "bf6e1e9cb770",
+      "profile_id": "d10",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know Docker, and they need Docker",
+      "quote": "Familiarity with Git, CI/CD pipelines, Docker, and modern deployment practices",
+      "profile_match": "skill: Docker"
+     },
+     {
+      "reason_id": "1aa2aa33a431",
+      "profile_id": "d10",
+      "job_id": 11016,
+      "title": "Software Engineer I (Bangalore, India)",
+      "company": "AiPrise",
+      "claim": "You know Linux, and they need monitoring",
+      "quote": "Build monitoring, alerting, and observability into your features",
+      "profile_match": "skill: Linux"
+     },
+     {
+      "reason_id": "4299c4eb1a5b",
+      "profile_id": "d10",
+      "job_id": 9433,
+      "title": "DataOps Engineer I",
+      "company": "Sigmoid",
+      "claim": "You have Kubernetes, and they need container technologies like Docker, Kubernetes",
+      "quote": "Experience in container technologies like Docker, Kubernetes & configuration management systems.",
+      "profile_match": "skill: Kubernetes"
+     },
+     {
+      "reason_id": "577a8f569cae",
+      "profile_id": "d10",
+      "job_id": 9433,
+      "title": "DataOps Engineer I",
+      "company": "Sigmoid",
+      "claim": "You are AWS certified, and they prefer cloud infrastructure such as GCP/AWS",
+      "quote": "Proven track record of building and shipping large-scale engineering products and/or knowledge of cloud infrastructure such as GCP/AWS preferred.",
+      "profile_match": "skill: AWS"
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 5
+    }
+   },
+   "d11": {
+    "split": "dev",
+    "top3": [
+     5491
+    ],
+    "ranked": [
+     5491,
+     792,
+     9463,
+     10484,
+     11023,
+     62,
+     10459,
+     6700,
+     2898,
+     1199,
+     10010,
+     5258,
+     5541,
+     11073,
+     727,
+     6885,
+     6263,
+     6707,
+     6864,
+     6275
+    ],
+    "metrics": {
+     "ndcg@3": null,
+     "ndcg@10": null,
+     "p@3": 0.0,
+     "p@3_great": 0.0,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 7,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "grounding_shown": {
+     "proposed": 2,
+     "kept": 2,
+     "kept_exact": 2,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 4,
+    "prompt_tokens": 11105,
+    "completion_tokens": 2757,
+    "llm_latency_ms": 5955,
+    "reasons": [
+     {
+      "reason_id": "feb01ef76493",
+      "profile_id": "d11",
+      "job_id": 5491,
+      "title": "Software Engineer - Enterprise Apps",
+      "company": "Rubrik",
+      "claim": "You know Java, and they need Java.",
+      "quote": "Proficiency in one or more general purpose programming languages like Go, Java, C/C++, Scala, Python",
+      "profile_match": "skill: Java"
+     },
+     {
+      "reason_id": "91d9835e7748",
+      "profile_id": "d11",
+      "job_id": 5491,
+      "title": "Software Engineer - Enterprise Apps",
+      "company": "Rubrik",
+      "claim": "You have 2 years, and they need 2+ years.",
+      "quote": "2+ years of relevant work experience,",
+      "profile_match": "experience: 2 years"
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 4
+    }
+   },
+   "d12": {
+    "split": "dev",
+    "top3": [
+     6564
+    ],
+    "ranked": [
+     6564,
+     6476,
+     8348,
+     8366,
+     4268,
+     4277,
+     11142,
+     7558,
+     7618,
+     8469,
+     2292,
+     2293
+    ],
+    "metrics": {
+     "ndcg@3": 0.5679726963447116,
+     "ndcg@10": 0.7611834691058902,
+     "p@3": 0.6666666666666666,
+     "p@3_great": 0.3333333333333333,
+     "judged@3": 1.0,
+     "judged@10": 1.0
+    },
+    "grounding": {
+     "proposed": 8,
+     "kept": 7,
+     "kept_exact": 7,
+     "kept_fuzzy": 0,
+     "dropped": 1,
+     "dropped_not_found": 1,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 0.875,
+     "examples_dropped": [
+      "not_found: You have interest in, or willingness to learn about any of the following: Ubuntu Linux - kernel or userspace, Kubernetes"
+     ]
+    },
+    "grounding_shown": {
+     "proposed": 2,
+     "kept": 2,
+     "kept_exact": 2,
+     "kept_fuzzy": 0,
+     "dropped": 0,
+     "dropped_not_found": 0,
+     "dropped_too_short": 0,
+     "dropped_duplicate": 0,
+     "dropped_over_limit": 0,
+     "dropped_boilerplate": 0,
+     "dropped_no_profile_match": 0,
+     "dropped_heading": 0,
+     "jobs_reasked": 0,
+     "jobs_recovered": 0,
+     "kept_rate": 1.0,
+     "examples_dropped": []
+    },
+    "jobs_lost": 0,
+    "llm_calls": 3,
+    "prompt_tokens": 9599,
+    "completion_tokens": 2048,
+    "llm_latency_ms": 4712,
+    "reasons": [
+     {
+      "reason_id": "c089ca45de0f",
+      "profile_id": "d12",
+      "job_id": 6564,
+      "title": "Software Engineer, New Grad",
+      "company": "Palantir",
+      "claim": "You know React, and they need React.",
+      "quote": "Open-source technologies like Cassandra, Spark, Elasticsearch, React, and Redux",
+      "profile_match": "skill: React"
+     },
+     {
+      "reason_id": "9846ac2f4303",
+      "profile_id": "d12",
+      "job_id": 6564,
+      "title": "Software Engineer, New Grad",
+      "company": "Palantir",
+      "claim": "You know Typescript, and they need Typescript.",
+      "quote": "A variety of languages, including Java and Go for backend and Typescript for frontend",
+      "profile_match": "skill: Typescript"
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 3
+    }
+   }
+  }
+ }
+}

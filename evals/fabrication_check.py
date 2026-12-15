@@ -21,19 +21,20 @@ Per version, over every attributed RerankBatch reply (first pass and re-asks):
 from __future__ import annotations
 
 import argparse
-import json
+import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from pathlib import Path
-from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.matching.engine import (  # noqa: E402
-    MAX_JOB_CHARS, PROMPT_SPECS, MatchStats, build_prompt, load_prompt, rank_pool,
+    PROMPT_SPECS, MatchStats, _level, _where, build_prompt, load_prompt, rank_pool,
 )
-from app.matching.grounding import FUZZY_MIN, GroundingStats, JobText, ground_reasons  # noqa: E402
+from app.matching.grounding import FUZZY_MIN, GroundingStats, JobText, ground_reasons, normalize_text  # noqa: E402
+from app.retrieval.hybrid import SearchHit  # noqa: E402
 from app.matching.schemas import RerankBatch  # noqa: E402
 from app.llm.base import LLMAbort, LLMError  # noqa: E402
 from evals.common import RESULTS, load_profiles  # noqa: E402
@@ -49,6 +50,33 @@ results reports, scripts/, app/ comments, prompts/), `git log --all -S "27%" --o
 88% kept / proposed for rerank_v4 on 9 dev profiles (`evals/results/2026-12-09_31aa6a6.md:49`, `README.md:60`).
 """
 RERANK_NS = (12, 16)  # evals.run default, and the nightly depth, in case a run used it
+
+# Not-found quotes, by what they copy. The first four are the job metadata v1 prints as header lines
+# ("Title:", "Company:", "Location:", "Detected level:", engine._job_block) and v2+ puts in tag attributes.
+NOT_FOUND_CATEGORIES = ("location", "detected level / years", "title", "company", "other")
+METADATA_CATEGORIES = NOT_FOUND_CATEGORIES[:4]
+METADATA_SIMILARITY = 0.8  # quote vs the metadata value, on normalised text
+_YEARS_ONLY = re.compile(r"(\w+, )?asks \d+\+? years")
+
+
+def _like(quote_norm: str, value: str) -> bool:
+    v = normalize_text(value)
+    return bool(v) and (quote_norm == v or quote_norm in v or v in quote_norm
+                        or SequenceMatcher(None, quote_norm, v, autojunk=False).ratio() >= METADATA_SIMILARITY)
+
+
+def classify_not_found(quote: str, hit: SearchHit) -> str:
+    """Which piece of prompt metadata a not-found quote copies, or "other"."""
+    raw, q = quote.strip().lower(), normalize_text(quote)
+    if raw.startswith("title:") or _like(q, hit.title):
+        return "title"
+    if raw.startswith("company:") or (len(q.split()) <= 4 and _like(q, hit.company)):
+        return "company"
+    if raw.startswith("location:") or _like(q, _where(hit)):
+        return "location"
+    if raw.startswith("detected level") or _like(q, _level(hit)) or _YEARS_ONLY.fullmatch(raw):
+        return "detected level / years"
+    return "other"
 
 
 class RecordingStore(ResponseStore):
@@ -87,6 +115,8 @@ class VersionStats:
     fp_prompt_chars: int = 0
     fp_completion_tokens: int = 0
     examples: list[str] = field(default_factory=list)
+    not_found_by: Counter = field(default_factory=Counter)  # NOT_FOUND_CATEGORIES
+    other_examples: list[str] = field(default_factory=list)
     engine: GroundingStats = field(default_factory=GroundingStats)  # as evals.run reports it
     engine_profiles: list[str] = field(default_factory=list)
 
@@ -151,6 +181,8 @@ def main(argv: list[str] | None = None) -> int:
     # per-quote measurement on every attributed reply
     by_profile = {ep.id: {c["hit"]["id"]: c["description"] for c in snapshot["profiles"][ep.id]["candidates"]}
                   for ep in profiles}
+    hits = {ep.id: {c["hit"]["id"]: candidate_from_json(c).hit for c in snapshot["profiles"][ep.id]["candidates"]}
+            for ep in profiles}
     for k, (version, tag, pid, first) in owner.items():
         row = rerank_rows[k]
         vs = stats[(version, tag)]
@@ -186,6 +218,11 @@ def main(argv: list[str] | None = None) -> int:
                     vs.not_found += 1
                     if len(vs.examples) < 8:
                         vs.examples.append(f"{pid} job {a.job_id} (best {check.similarity:.2f}): {r.quote[:140]}")
+                    cat = classify_not_found(r.quote, hits[pid][a.job_id])
+                    vs.not_found_by[cat] += 1
+                    if cat == "other":
+                        vs.other_examples.append(f"{pid} job {a.job_id} (best {check.similarity:.2f}): "
+                                                 f"{' / '.join(r.quote.split(chr(10)))[:160]}")
             ground_reasons(text, a.reasons, vs.grounding, require_profile_match=spec.require_profile_match)
 
     unattributed = [r for k, r in rerank_rows.items() if k not in owner]
@@ -196,6 +233,25 @@ def main(argv: list[str] | None = None) -> int:
 
 def pct(a: int, b: int) -> str:
     return f"{a / b:.1%}" if b else "-"
+
+
+def not_found_breakdown(version: str, tag: str, vs: VersionStats) -> list[str]:
+    """What the not-found quotes copy: prompt metadata (and which field) vs anything else."""
+    n = vs.not_found
+    meta = sum(vs.not_found_by[c] for c in METADATA_CATEGORIES)
+    lines = [f"#### {version} @ {tag}: not-found breakdown", "",
+             "| what the quote copies | not-found quotes | share of not-found | share of all quotes |",
+             "|---|---|---|---|"]
+    for cat in NOT_FOUND_CATEGORIES:
+        if cat == "other":
+            lines.append(f"| **prompt metadata, total** | **{meta}** | **{pct(meta, n)}** | **{pct(meta, vs.proposed)}** |")
+        c = vs.not_found_by[cat]
+        lines.append(f"| {cat} | {c} | {pct(c, n)} | {pct(c, vs.proposed)} |")
+    lines.append(f"| all not found | {n} | {pct(n, n)} | {pct(n, vs.proposed)} |")
+    if vs.other_examples:
+        lines += ["", "\"other\" (not job metadata; read them, they include joined lines and profile text):", ""]
+        lines += [f"- {e}" for e in vs.other_examples]
+    return lines + [""]
 
 
 def write_report(out: Path, stats, rerank_rows, unattributed, tags, profiles, prompt_chars, uncached) -> None:
@@ -236,6 +292,7 @@ def write_report(out: Path, stats, rerank_rows, unattributed, tags, profiles, pr
                       f"no profile_match {g.dropped_no_profile_match}, over the 3-reason limit {g.dropped_over_limit}.", ""]
             if vs.examples:
                 lines += ["Not-found examples:", ""] + [f"- {e}" for e in vs.examples] + [""]
+            lines += not_found_breakdown(version, tag, vs)
 
     # token estimate for re-running v1 and v4 on dev (calibrated on cached v4 replies)
     dev = [p.id for p in profiles if p.split == "dev"]
