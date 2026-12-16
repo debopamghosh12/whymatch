@@ -40,6 +40,7 @@ flowchart LR
 - **LLM re-rank** scores the top 12 jobs in batches of 5 against the profile; replies must match a strict JSON schema.
 - **Grounding check** keeps a reason only if its quote is found in the full job description (exact, or at least 90% similar after normalisation) and isn't boilerplate or a section heading.
 - **Top 3**, at most one per company, go to the user's Telegram chat, which also handles onboarding from a resume.
+- **Deployment:** it runs on one AWS EC2 instance with Docker Compose (Postgres, bot, worker), and a nightly cron job ingests and embeds new jobs and queues the morning matches.
 
 <p align="center">
   <img src="docs/images/telegram-profile.png" alt="Profile confirmation in Telegram" width="380">
@@ -49,15 +50,16 @@ flowchart LR
 
 ## Results
 
-From [`evals/results/2026-12-09_31aa6a6.md`](evals/results/2026-12-09_31aa6a6.md) (dev split) and [`evals/capacity/2026-12-09.md`](evals/capacity/2026-12-09.md).
-**Early** = measured on fewer than all 12 dev profiles (the re-rank run stopped at the daily free-tier quota after 9).
+From [`evals/results/2026-12-15_1c5e575.md`](evals/results/2026-12-15_1c5e575.md) and [`evals/results/fabrication_check.md`](evals/results/fabrication_check.md) (dev split), [`evals/results/2026-12-09_31aa6a6.md`](evals/results/2026-12-09_31aa6a6.md) (LLM judge) and [`evals/capacity/2026-12-09.md`](evals/capacity/2026-12-09.md).
+**Early** = measured on the 2026-12-09 run, which stopped at the daily free-tier quota after 9 of the 12 dev profiles.
 
 | What | Result | Measured on |
 |---|---|---|
 | Retrieval recall@12 of great-fit jobs | vector 0.703 · text 0.697 · **hybrid 0.816** | 12 dev profiles |
-| NDCG@3 | hybrid alone 0.635 → **+ re-rank 0.882** | 9 dev profiles, same for both (early) |
-| Great-fit share of the top 3 | hybrid alone 52% → **+ re-rank 81%** | 9 dev profiles, same for both (early) |
-| Proposed quotes that pass the verbatim check | 88% | 9 dev profiles (early) |
+| NDCG@3 | hybrid alone 0.582 → **+ re-rank v4 0.804** | 12 dev profiles, same for both |
+| Great-fit share of the top 3 | hybrid alone 44% → **+ re-rank v4 67%** | 12 dev profiles, same for both |
+| Proposed quotes that pass the grounding check | 89% | 12 dev profiles |
+| Proposed quotes not found in the posting | first prompt 14.8% (39/263) → **current 1.2% (2/160)** | 12 dev profiles |
 | LLM judge vs my labels: "quote supports claim" | 90% agreement, Cohen's κ 0.662 | 50 reasons (early) |
 | LLM tokens per user per night | 13,381 first night → **2,102** after (incremental re-rank) | 3 demo profiles |
 | Users per day on Groq's free tier (`gpt-oss-20b`) | 15 brand-new, or **95** returning | capacity estimate |
@@ -87,7 +89,7 @@ Grounded is not the same as supported: a quote can exist verbatim in the posting
 ## What I learned
 
 - **Company boilerplate breaks remote detection.** Lines like "we have a hybrid working policy ... work from home" made office jobs look remote; description evidence now has to be about *this role*.
-- **The model quotes whatever it sees.** With title and company as lines in the job text (prompt v1), they came back as "evidence"; v2 moved them into tag attributes the prompt forbids quoting, and grounding now drops section headings too.
+- **The model quotes whatever it sees.** With title and company as lines in the job text (prompt v1), they came back as "evidence"; v2 moved them into tag attributes the prompt forbids quoting, and grounding now drops section headings too. 33 of v1's 39 not-found quotes were prompt metadata (location, detected level, title).
 - **On a free tier, rate limits set the speed, not the model.** A cold run for one user took 3-4 minutes, mostly waiting for the 8,000 tokens/minute window; an incremental night for the same user took under 2 seconds.
 - **Caching per job changes the economics.** Incremental re-ranking cut tokens per user per night from 13,381 to 2,102, moving capacity from 15 to 95 users a day on the same quota.
 - **Labelling finds bugs the metrics can't.** While labelling I found "Associate Manager" titles classed as entry level, and a Master's-only internship matched to an undergraduate with no warning. Both are fixed: jobs asking 3+ years are never entry, and prompt v5 adds eligibility concerns.
@@ -96,7 +98,7 @@ Grounded is not the same as supported: a quote can exist verbatim in the posting
 
 - **Thin India entry-level supply.** Public ATS boards skew to the US; 3 of 12 dev profiles have two or fewer great-fit jobs in their labelled pool.
 - **Free-tier LLM limits.** 200,000 tokens/day and 8,000 tokens/minute per model on Groq cap users per day and slow cold runs.
-- **Small eval set.** 20 profiles, one labeller, and the re-rank comparison so far covers 9 dev profiles.
+- **Small eval set.** 20 profiles, one labeller, and the re-rank comparison covers the 12 dev profiles.
 - **Pay is not ingested yet.** Profiles can state a minimum pay, but job salaries are not parsed, so it can't filter.
 
 ## Run it locally
@@ -141,7 +143,6 @@ tests/        pytest suite, offline by default, with fakes and fixtures
 ## Roadmap
 
 - Report the held-out test split.
-- Deploy on AWS.
 - Ingest and filter on pay.
 - Paste a job link and get it scored against your profile.
 
